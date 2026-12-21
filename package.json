@@ -12,7 +12,7 @@
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@vercel/analytics": "^2.0.1",
-    "graphql": "^16.15.0",
+    "graphql": "^17.1.0",
     "react": "^19.3.1",
     "react-datepicker": "^9.1.0",
     "react-dom": "^19.3.1",
