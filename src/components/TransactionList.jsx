@@ -1,6 +1,17 @@
-import { useMutation } from "@apollo/client/react";
-import { DragDropContext, Droppable } from 'react-beautiful-dnd';
-import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { useMutation } from '@apollo/client/react';
+import {
+  DragDropContext,
+  Droppable,
+} from '@atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration';
+import {
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from '@mui/material';
 
 import Transaction from '../components/Transaction';
 import { UPDATE_ACCOUNT } from '../graphQL/mutations';
@@ -8,13 +19,13 @@ import { UPDATE_ACCOUNT } from '../graphQL/mutations';
 const TransactionList = ({
   account,
   setAccountFormData,
-  setTransactionFormData
+  setTransactionFormData,
 }) => {
   const { _id: accountId, name, balance, transactions } = account;
 
   const [updateAccount] = useMutation(UPDATE_ACCOUNT);
 
-  const onDragEnd = result => {
+  const onDragEnd = (result) => {
     const { source, destination } = result;
     let updatedTransactions = [...transactions];
 
@@ -25,7 +36,7 @@ const TransactionList = ({
     const droppedTransaction = updatedTransactions.splice(source.index, 1);
     updatedTransactions.splice(destination.index, 0, ...droppedTransaction);
 
-    updatedTransactions = updatedTransactions.map(transaction => {
+    updatedTransactions = updatedTransactions.map((transaction) => {
       const { __typename, ...reducedTransaction } = transaction;
       return reducedTransaction;
     });
@@ -34,8 +45,8 @@ const TransactionList = ({
       accountId,
       name,
       balance,
-      transactions: updatedTransactions
-    }
+      transactions: updatedTransactions,
+    };
 
     updateAccount({
       variables: updatedAccount,
@@ -45,9 +56,9 @@ const TransactionList = ({
           __typename: 'Account',
           name,
           balance,
-          transactions: updatedTransactions
-        }
-      }
+          transactions: updatedTransactions,
+        },
+      },
     });
   };
 
@@ -57,8 +68,11 @@ const TransactionList = ({
     <>
       <DragDropContext onDragEnd={onDragEnd}>
         <Droppable droppableId={accountId}>
-          {provided => (
-            <TableContainer component={Paper} sx={{marginBlock: '15px'}}>
+          {(provided) => (
+            <TableContainer
+              component={Paper}
+              sx={{ marginBlock: '15px' }}
+            >
               <Table
                 ref={provided.innerRef}
                 {...provided.droppableProps}
@@ -66,7 +80,7 @@ const TransactionList = ({
                 <TableHead>
                   <TableRow>
                     <TableCell>Description</TableCell>
-                    <TableCell sx={{textAlign: 'right'}}>Amount</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>Amount</TableCell>
                     <TableCell />
                   </TableRow>
                 </TableHead>
@@ -77,7 +91,7 @@ const TransactionList = ({
                       runningBalance = balance;
                     }
                     if (transaction.type === 'income') {
-                      runningBalance += transaction.amount
+                      runningBalance += transaction.amount;
                     } else {
                       runningBalance -= transaction.amount;
                     }
