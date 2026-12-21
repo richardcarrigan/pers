@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@apollo/client": "3.14",
+    "@apollo/client": "^4.3.12",
     "@auth0/auth0-react": "^2.2.4",
     "@emotion/react": "^11.11.4",
     "@emotion/styled": "^11.11.0",
@@ -11,14 +11,15 @@
     "@mui/icons-material": "^5.15.11",
     "@mui/material": "^5.15.11",
     "@vercel/analytics": "^1.2.2",
-    "graphql": "^16.8.1",
+    "graphql": "^16.15.0",
     "react": "^18.2.0",
     "react-beautiful-dnd": "^13.1.1",
     "react-datepicker": "^6.2.0",
     "react-dom": "^18.2.0",
     "react-icons": "^5.0.1",
     "react-router-dom": "^6.22.2",
-    "react-scripts": "^5.0.1"
+    "react-scripts": "^5.0.1",
+    "rxjs": "^7.8.2"
   },
   "scripts": {
     "start": "react-scripts start",

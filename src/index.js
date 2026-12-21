@@ -1,11 +1,11 @@
-import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { ApolloClient, InMemoryCache, ApolloProvider } from '@apollo/client';
+import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
+import { ApolloProvider } from '@apollo/client/react';
 import { Auth0Provider } from '@auth0/auth0-react';
 import { Analytics } from '@vercel/analytics/react';
+import { createRoot } from 'react-dom/client';
 
-import './index.css';
 import App from './App';
+import './index.css';
 import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 
 // If you want your app to work offline and load faster, you can change
@@ -14,7 +14,8 @@ import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 serviceWorkerRegistration.register();
 
 const client = new ApolloClient({
-  uri: process.env.REACT_APP_SERVER_URL,
+  link: new HttpLink({ uri: process.env.REACT_APP_SERVER_URL }),
+
   cache: new InMemoryCache({
     typePolicies: {
       Account: {
@@ -22,21 +23,21 @@ const client = new ApolloClient({
           transactions: {
             merge(_, incoming) {
               return incoming;
-            }
-          }
-        }
+            },
+          },
+        },
       },
       Query: {
         fields: {
           accounts: {
             merge(_, incoming) {
               return incoming;
-            }
-          }
-        }
-      }
-    }
-  })
+            },
+          },
+        },
+      },
+    },
+  }),
 });
 
 const container = document.getElementById('app');
@@ -45,8 +46,8 @@ const root = createRoot(container);
 root.render(
   <>
     <Auth0Provider
-      domain='dev-4d6u7snvyprxooqo.us.auth0.com'
-      clientId='XPGKdNsp1T9ZvwQ69a8G30aQYdhZ0aNT'
+      domain="dev-4d6u7snvyprxooqo.us.auth0.com"
+      clientId="XPGKdNsp1T9ZvwQ69a8G30aQYdhZ0aNT"
       redirectUri={`${window.location.origin}/accounts`}
     >
       <ApolloProvider client={client}>
@@ -54,5 +55,5 @@ root.render(
       </ApolloProvider>
     </Auth0Provider>
     <Analytics />
-  </>
+  </>,
 );
