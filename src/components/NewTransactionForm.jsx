@@ -1,5 +1,5 @@
 import { FaDollarSign } from 'react-icons/fa';
-import { useMutation } from '@apollo/client';
+import { useMutation } from "@apollo/client/react";
 import DatePicker from 'react-datepicker';
 
 import 'react-datepicker/dist/react-datepicker.css';
