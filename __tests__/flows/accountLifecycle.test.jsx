@@ -360,6 +360,20 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
     type: 'income',
     date: '2026-03-15',
   });
+
+  const searchField = screen.getByRole('textbox', {
+    name: 'Search transactions',
+  });
+  await user.type(searchField, 'SECOND');
+  expect(screen.getByText('Second transaction')).toBeInTheDocument();
+  expect(screen.queryByText('New transaction')).not.toBeInTheDocument();
+  await user.clear(searchField);
+  expect(screen.getByText('New transaction')).toBeInTheDocument();
+
+  await user.type(searchField, 'no matching transaction');
+  expect(screen.getByText('No transactions found.')).toBeInTheDocument();
+  await user.clear(searchField);
+
   actions = await openTransactionActions(user, 'Second transaction');
   expect(
     actions.getByRole('menuitem', { name: 'Move down' }),

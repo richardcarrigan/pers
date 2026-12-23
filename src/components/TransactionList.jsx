@@ -11,8 +11,9 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TextField,
 } from '@mui/material';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import Transaction from '../components/Transaction';
 import { UPDATE_ACCOUNT } from '../graphQL/mutations';
@@ -21,6 +22,7 @@ const TransactionList = ({ account, setTransactionFormData }) => {
   const { _id: accountId, name, balance, transactions } = account;
 
   const [updateAccount] = useMutation(UPDATE_ACCOUNT);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const moveTransaction = useCallback(
     (startIndex, finishIndex) => {
@@ -117,6 +119,13 @@ const TransactionList = ({ account, setTransactionFormData }) => {
 
   return (
     <>
+      <TextField
+        fullWidth
+        label="Search transactions"
+        margin="normal"
+        onChange={(event) => setSearchTerm(event.target.value)}
+        value={searchTerm}
+      />
       <TableContainer
         component={Paper}
         sx={{ marginBlock: '15px' }}
@@ -140,6 +149,15 @@ const TransactionList = ({ account, setTransactionFormData }) => {
               } else {
                 runningBalance -= transaction.amount;
               }
+
+              if (
+                !transaction.description
+                  .toLowerCase()
+                  .includes(searchTerm.trim().toLowerCase())
+              ) {
+                return null;
+              }
+
               return (
                 <Transaction
                   balance={runningBalance}
@@ -152,6 +170,16 @@ const TransactionList = ({ account, setTransactionFormData }) => {
                 />
               );
             })}
+            {transactions.every(
+              ({ description }) =>
+                !description
+                  .toLowerCase()
+                  .includes(searchTerm.trim().toLowerCase()),
+            ) && (
+              <TableRow>
+                <TableCell colSpan={3}>No transactions found.</TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </TableContainer>
