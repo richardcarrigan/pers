@@ -1,0 +1,35 @@
+name: Test
+
+on:
+  # 1. Trigger the workflow when a Pull Request is opened, synchronized (pushed to the branch), or reopened.
+  pull_request:
+    branches: ['main']
+  # 2. Also run on every push to main to verify the final merge
+  push:
+    branches: ['main']
+
+jobs:
+  test:
+    name: Run tests
+    # Choose a runner environment. Ubuntu is standard for Node.js projects.
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout the repository code
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # 2. Setup Node.js Environment
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 3. Install dependencies
+      # 'npm ci' (clean install) is faster and more reliable in CI environments
+      - name: Install Dependencies
+        run: npm ci
+
+      # 4. Run the tests
+      - name: Run Jest Tests
+        run: npm test

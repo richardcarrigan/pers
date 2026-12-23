@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import MenuIcon from '@mui/icons-material/Menu';
 import {
   AppBar,
   Box,
@@ -8,13 +8,13 @@ import {
   Menu,
   MenuItem,
   Toolbar,
-  Typography
+  Typography,
 } from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import Logo from './Logo';
 import LoginLogoutButton from './LoginLogoutButton';
+import Logo from './Logo';
 
 function Header() {
   const [anchorElNav, setAnchorElNav] = useState(null);
@@ -22,27 +22,27 @@ function Header() {
 
   const handleOpenNavMenu = (event) => {
     setAnchorElNav(event.currentTarget);
-  }
+  };
 
   const handleCloseNavMenu = () => {
     setAnchorElNav(null);
-  }
+  };
 
   return (
     <>
-      <AppBar position='sticky'>
-        <Container maxWidth='xl'>
+      <AppBar position="sticky">
+        <Container maxWidth="xl">
           <Toolbar disableGutters>
             <Logo sx={{ display: { xs: 'none', md: 'flex' }, mr: 1 }} />
-            <Link to='/'>
+            <Link to="/">
               <Typography
-                variant='h6'
+                variant="h6"
                 noWrap
                 sx={{
                   mr: 2,
                   display: { xs: 'none', md: 'flex' },
                   color: 'inherit',
-                  textDecoration: 'none'
+                  textDecoration: 'none',
                 }}
               >
                 Pers (beta)
@@ -51,52 +51,54 @@ function Header() {
 
             <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }}>
               <IconButton
-                size='large'
-                aria-label='menu'
-                aria-controls='menu-appbar'
-                aria-haspopup='true'
+                size="large"
+                aria-label="menu"
+                aria-controls="menu-appbar"
+                aria-haspopup="true"
                 onClick={handleOpenNavMenu}
-                color='inherit'
+                color="inherit"
               >
                 <MenuIcon />
               </IconButton>
               <Menu
-                id='menu-appbar'
+                id="menu-appbar"
                 anchorEl={anchorElNav}
                 anchorOrigin={{
                   vertical: 'bottom',
-                  horizontal: 'left'
+                  horizontal: 'left',
                 }}
                 keepMounted
                 transformOrigin={{
                   vertical: 'top',
-                  horizontal: 'left'
+                  horizontal: 'left',
                 }}
                 open={Boolean(anchorElNav)}
                 onClose={handleCloseNavMenu}
                 sx={{
-                  display: { xs: 'block', md: 'none' }
+                  display: { xs: 'block', md: 'none' },
                 }}
               >
                 <MenuItem onClick={handleCloseNavMenu}>
-                  <Link to='/accounts'>
-                    <Typography textAlign='center'>Accounts</Typography>
+                  <Link to="/accounts">
+                    <Typography sx={{ textAlign: 'center' }}>
+                      Accounts
+                    </Typography>
                   </Link>
                 </MenuItem>
               </Menu>
             </Box>
 
             <Logo sx={{ display: { xs: 'flex', md: 'none' }, mr: 1 }} />
-            <Link to='/'>
+            <Link to="/">
               <Typography
-                variant='h5'
+                variant="h5"
                 noWrap
                 sx={{
                   mr: 2,
                   display: { xs: 'flex', md: 'none' },
                   flexGrow: 1,
                   color: 'inherit',
-                  textDecoration: 'none'
+                  textDecoration: 'none',
                 }}
               >
                 Pers (beta)
@@ -117,11 +119,9 @@ function Header() {
             <Box sx={{ flexGrow: 0 }}>
               <LoginLogoutButton />
             </Box>
-
           </Toolbar>
         </Container>
       </AppBar>
-
     </>
   );
 }
