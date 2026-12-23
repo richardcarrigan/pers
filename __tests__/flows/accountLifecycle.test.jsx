@@ -33,26 +33,11 @@ jest.mock('react-datepicker', () => {
   };
 });
 
-jest.mock(
-  '@atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration',
-  () => {
-    return {
-      DragDropContext: ({ children }) => children,
-      Droppable: ({ children }) =>
-        children({
-          innerRef: () => {},
-          droppableProps: {},
-          placeholder: null,
-        }),
-      Draggable: ({ children }) =>
-        children({
-          innerRef: () => {},
-          draggableProps: {},
-          dragHandleProps: {},
-        }),
-    };
-  },
-);
+jest.mock('@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter', () => ({
+  draggable: jest.fn(() => () => {}),
+  dropTargetForElements: jest.fn(() => () => {}),
+  monitorForElements: jest.fn(() => () => {}),
+}));
 
 const USER_ID = 'jest-user';
 
@@ -235,18 +220,6 @@ function getAccountDialog() {
   return dialog;
 }
 
-function transactionRow(description) {
-  const row = screen.getByText(description).closest('tr');
-  if (!row) throw new Error(`Could not find transaction row: ${description}`);
-  return row;
-}
-
-function transactionActionsRow(description) {
-  const row = transactionRow(description).nextElementSibling;
-  if (!row) throw new Error(`Could not find actions row: ${description}`);
-  return row;
-}
-
 async function submitDialog(user, dialog) {
   const form = dialog.querySelector('form');
   if (!form) throw new Error('Dialog form was not found');
@@ -256,19 +229,11 @@ async function submitDialog(user, dialog) {
   await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
 }
 
-async function ensureTransactionExpanded(user, description) {
-  const actions = within(transactionActionsRow(description));
-
-  if (!actions.queryByRole('button', { name: 'Edit' })) {
-    await user.click(
-      within(transactionRow(description)).getByRole('button', {
-        name: 'expand row',
-      }),
-    );
-  }
-
-  await actions.findByRole('button', { name: 'Edit' });
-  return actions;
+async function openTransactionActions(user, description) {
+  await user.click(
+    screen.getByRole('button', { name: `Actions for ${description}` }),
+  );
+  return within(await screen.findByRole('menu'));
 }
 
 async function submitTransaction(user, transaction) {
@@ -308,8 +273,7 @@ beforeEach(() => {
   });
 });
 
-test('unauthenticated Accounts navigation requests Auth0 login', async () => {
-  const user = userEvent.setup();
+test('Auth0 login triggered on initial app load', async () => {
   const loginWithRedirect = jest.fn();
 
   useAuth0.mockReturnValue({
@@ -322,22 +286,18 @@ test('unauthenticated Accounts navigation requests Auth0 login', async () => {
 
   renderApp();
 
-  await user.click(screen.getByRole('button', { name: 'Accounts' }));
-
-  expect(loginWithRedirect).toHaveBeenCalledTimes(1);
+  await waitFor(() => {
+    expect(loginWithRedirect).toHaveBeenCalledTimes(1);
+  });
 });
 
 test('creates, edits, reorders, and deletes an account and its transactions', async () => {
   const user = userEvent.setup();
   const database = renderApp();
 
-  // 1. Navigate from home page to Accounts page
-  await user.click(screen.getByRole('button', { name: 'Accounts' }));
-  expect(
-    await screen.findByRole('heading', { name: 'Your Accounts' }),
-  ).toBeInTheDocument();
+  await screen.findByRole('heading', { name: 'Your Accounts' });
 
-  // 2. Create a new account named 'Checking' with a balance of $500
+  // 1. Create a new account named 'Checking' with a balance of $500
   await user.click(screen.getByRole('button', { name: 'add' }));
   await user.type(
     within(getAccountDialog()).getByLabelText('Account Name'),
@@ -350,14 +310,14 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
   await submitDialog(user, getAccountDialog());
   getAccountDialog().close();
 
-  // 3. Navigate from Accounts page to account detail page
+  // 2. Navigate from Accounts page to account detail page
   await screen.findByText('Checking');
   await user.click(screen.getByRole('button', { name: 'View Transactions' }));
   expect(
     await screen.findByRole('heading', { name: 'Checking' }),
   ).toBeInTheDocument();
 
-  // 4. Change the account name to 'Updated checking' and balance to $750
+  // 3. Change the account name to 'Updated checking' and balance to $750
   await user.click(accountActionButtons('Checking')[0]);
   await user.clear(within(getAccountDialog()).getByLabelText('Account Name'));
   await user.type(
@@ -379,22 +339,47 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
   ).toBeInTheDocument();
   expect(screen.getByText('$750.00')).toBeInTheDocument();
 
-  // 5. Create a transaction.
+  // 4. Create two transactions and verify the menu can reorder them.
   await submitTransaction(user, {
     description: 'New transaction',
     amount: 25,
     type: 'expense',
     date: '2026-03-14',
   });
+  let actions = await openTransactionActions(user, 'New transaction');
+  expect(
+    actions.getByRole('menuitem', { name: 'Move up' }),
+  ).toHaveAttribute('aria-disabled', 'true');
+  await user.keyboard('{Escape}');
 
-  // 6. Update its description, amount, type, and date.
-  const firstTransactionActions = await ensureTransactionExpanded(
-    user,
-    'New transaction',
-  );
-  await user.click(
-    firstTransactionActions.getByRole('button', { name: 'Edit' }),
-  );
+  await submitTransaction(user, {
+    description: 'Second transaction',
+    amount: 10,
+    type: 'income',
+    date: '2026-03-15',
+  });
+  actions = await openTransactionActions(user, 'Second transaction');
+  expect(
+    actions.getByRole('menuitem', { name: 'Move down' }),
+  ).toHaveAttribute('aria-disabled', 'true');
+  await user.click(actions.getByRole('menuitem', { name: 'Move up' }));
+  await waitFor(() => {
+    expect(
+      database.accounts[0].transactions.map(({ description }) => description),
+    ).toEqual(['Second transaction', 'New transaction']);
+  });
+
+  actions = await openTransactionActions(user, 'Second transaction');
+  await user.click(actions.getByRole('menuitem', { name: 'Move down' }));
+  await waitFor(() => {
+    expect(
+      database.accounts[0].transactions.map(({ description }) => description),
+    ).toEqual(['New transaction', 'Second transaction']);
+  });
+
+  // 5. Update the first transaction's description, amount, type, and date.
+  actions = await openTransactionActions(user, 'New transaction');
+  await user.click(actions.getByRole('menuitem', { name: 'Edit' }));
 
   const transactionDialog = document.getElementById('transactionModal');
   await user.clear(within(transactionDialog).getByLabelText('Description'));
@@ -417,12 +402,9 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
     within(transactionDialog).getByRole('button', { name: 'Cancel' }),
   );
 
-  // 7. Delete the transaction
-  const actions = await ensureTransactionExpanded(
-    user,
-    'New transaction updated',
-  );
-  await user.click(actions.getByRole('button', { name: 'Delete' }));
+  // 6. Delete the updated transaction.
+  actions = await openTransactionActions(user, 'New transaction updated');
+  await user.click(actions.getByRole('menuitem', { name: 'Delete' }));
 
   const deleteDialog = document.getElementById('deleteTransactionModal');
   await submitDialog(user, deleteDialog);
