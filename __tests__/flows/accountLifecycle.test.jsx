@@ -53,7 +53,7 @@ function snapshot(account) {
 }
 
 function createTestClient() {
-  const database = { accounts: [] };
+  const database = { accounts: [], getAccountReads: 0 };
 
   const link = new ApolloLink(
     (operation) =>
@@ -91,6 +91,7 @@ function createTestClient() {
             }
 
             case 'GetAccount': {
+              database.getAccountReads += 1;
               const account = database.accounts.find(
                 (item) => item._id === variables.id,
               );
@@ -316,6 +317,7 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
   expect(
     await screen.findByRole('heading', { name: 'Checking' }),
   ).toBeInTheDocument();
+  expect(database.getAccountReads).toBe(1);
 
   // 3. Change the account name to 'Updated checking' and balance to $750
   await user.click(accountActionButtons('Checking')[0]);
@@ -415,6 +417,7 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
       screen.queryByText('New transaction updated'),
     ).not.toBeInTheDocument();
   });
+  expect(database.getAccountReads).toBe(1);
 
   // 8. Delete the account
   await user.click(accountActionButtons('Updated checking')[1]);
