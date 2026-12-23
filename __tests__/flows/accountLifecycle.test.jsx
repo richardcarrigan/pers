@@ -220,18 +220,6 @@ function getAccountDialog() {
   return dialog;
 }
 
-function transactionRow(description) {
-  const row = screen.getByText(description).closest('tr');
-  if (!row) throw new Error(`Could not find transaction row: ${description}`);
-  return row;
-}
-
-function transactionActionsRow(description) {
-  const row = transactionRow(description).nextElementSibling;
-  if (!row) throw new Error(`Could not find actions row: ${description}`);
-  return row;
-}
-
 async function submitDialog(user, dialog) {
   const form = dialog.querySelector('form');
   if (!form) throw new Error('Dialog form was not found');
@@ -241,19 +229,11 @@ async function submitDialog(user, dialog) {
   await user.click(within(dialog).getByRole('button', { name: 'Submit' }));
 }
 
-async function ensureTransactionExpanded(user, description) {
-  const actions = within(transactionActionsRow(description));
-
-  if (!actions.queryByRole('button', { name: 'Edit' })) {
-    await user.click(
-      within(transactionRow(description)).getByRole('button', {
-        name: 'expand row',
-      }),
-    );
-  }
-
-  await actions.findByRole('button', { name: 'Edit' });
-  return actions;
+async function openTransactionActions(user, description) {
+  await user.click(
+    screen.getByRole('button', { name: `Actions for ${description}` }),
+  );
+  return within(await screen.findByRole('menu'));
 }
 
 async function submitTransaction(user, transaction) {
@@ -359,22 +339,47 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
   ).toBeInTheDocument();
   expect(screen.getByText('$750.00')).toBeInTheDocument();
 
-  // 4. Create a transaction.
+  // 4. Create two transactions and verify the menu can reorder them.
   await submitTransaction(user, {
     description: 'New transaction',
     amount: 25,
     type: 'expense',
     date: '2026-03-14',
   });
+  let actions = await openTransactionActions(user, 'New transaction');
+  expect(
+    actions.getByRole('menuitem', { name: 'Move up' }),
+  ).toHaveAttribute('aria-disabled', 'true');
+  await user.keyboard('{Escape}');
 
-  // 6. Update its description, amount, type, and date.
-  const firstTransactionActions = await ensureTransactionExpanded(
-    user,
-    'New transaction',
-  );
-  await user.click(
-    firstTransactionActions.getByRole('button', { name: 'Edit' }),
-  );
+  await submitTransaction(user, {
+    description: 'Second transaction',
+    amount: 10,
+    type: 'income',
+    date: '2026-03-15',
+  });
+  actions = await openTransactionActions(user, 'Second transaction');
+  expect(
+    actions.getByRole('menuitem', { name: 'Move down' }),
+  ).toHaveAttribute('aria-disabled', 'true');
+  await user.click(actions.getByRole('menuitem', { name: 'Move up' }));
+  await waitFor(() => {
+    expect(
+      database.accounts[0].transactions.map(({ description }) => description),
+    ).toEqual(['Second transaction', 'New transaction']);
+  });
+
+  actions = await openTransactionActions(user, 'Second transaction');
+  await user.click(actions.getByRole('menuitem', { name: 'Move down' }));
+  await waitFor(() => {
+    expect(
+      database.accounts[0].transactions.map(({ description }) => description),
+    ).toEqual(['New transaction', 'Second transaction']);
+  });
+
+  // 5. Update the first transaction's description, amount, type, and date.
+  actions = await openTransactionActions(user, 'New transaction');
+  await user.click(actions.getByRole('menuitem', { name: 'Edit' }));
 
   const transactionDialog = document.getElementById('transactionModal');
   await user.clear(within(transactionDialog).getByLabelText('Description'));
@@ -397,12 +402,9 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
     within(transactionDialog).getByRole('button', { name: 'Cancel' }),
   );
 
-  // 7. Delete the transaction
-  const actions = await ensureTransactionExpanded(
-    user,
-    'New transaction updated',
-  );
-  await user.click(actions.getByRole('button', { name: 'Delete' }));
+  // 6. Delete the updated transaction.
+  actions = await openTransactionActions(user, 'New transaction updated');
+  await user.click(actions.getByRole('menuitem', { name: 'Delete' }));
 
   const deleteDialog = document.getElementById('deleteTransactionModal');
   await submitDialog(user, deleteDialog);

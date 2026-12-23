@@ -1,5 +1,6 @@
 import { useMutation } from '@apollo/client/react';
 import { extractClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
+import { announce } from '@atlaskit/pragmatic-drag-and-drop-live-region';
 import { monitorForElements } from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
 import { reorder } from '@atlaskit/pragmatic-drag-and-drop/utils/reorder';
 import {
@@ -11,7 +12,7 @@ import {
   TableHead,
   TableRow,
 } from '@mui/material';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import Transaction from '../components/Transaction';
 import { UPDATE_ACCOUNT } from '../graphQL/mutations';
@@ -20,6 +21,54 @@ const TransactionList = ({ account, setTransactionFormData }) => {
   const { _id: accountId, name, balance, transactions } = account;
 
   const [updateAccount] = useMutation(UPDATE_ACCOUNT);
+
+  const moveTransaction = useCallback(
+    (startIndex, finishIndex) => {
+      if (
+        startIndex === finishIndex ||
+        startIndex < 0 ||
+        finishIndex < 0 ||
+        startIndex >= transactions.length ||
+        finishIndex >= transactions.length
+      ) {
+        return;
+      }
+
+      const updatedTransactions = reorder({
+        list: transactions,
+        startIndex,
+        finishIndex,
+      }).map((transaction) => {
+        const { __typename, ...reducedTransaction } = transaction;
+        return reducedTransaction;
+      });
+
+      updateAccount({
+        variables: {
+          accountId,
+          name,
+          balance,
+          transactions: updatedTransactions,
+        },
+        optimisticResponse: {
+          updateAccount: {
+            _id: accountId,
+            __typename: 'Account',
+            name,
+            balance,
+            transactions: updatedTransactions,
+          },
+        },
+      });
+
+      announce(
+        `Moved ${transactions[startIndex].description} to position ${
+          finishIndex + 1
+        } of ${transactions.length}.`,
+      );
+    },
+    [accountId, balance, name, transactions, updateAccount],
+  );
 
   useEffect(
     () =>
@@ -56,37 +105,12 @@ const TransactionList = ({ account, setTransactionFormData }) => {
             return;
           }
 
-          const updatedTransactions = reorder({
-            list: transactions,
-            startIndex: sourceIndex,
-            finishIndex,
-          }).map((transaction) => {
-            const { __typename, ...reducedTransaction } = transaction;
-            return reducedTransaction;
-          });
-
-          const updatedAccount = {
-            accountId,
-            name,
-            balance,
-            transactions: updatedTransactions,
-          };
-
-          updateAccount({
-            variables: updatedAccount,
-            optimisticResponse: {
-              updateAccount: {
-                _id: accountId,
-                __typename: 'Account',
-                name,
-                balance,
-                transactions: updatedTransactions,
-              },
-            },
-          });
+          if (sourceIndex !== finishIndex) {
+            moveTransaction(sourceIndex, finishIndex);
+          }
         },
       }),
-    [accountId, balance, name, transactions, updateAccount],
+    [moveTransaction],
   );
 
   let runningBalance = balance;
@@ -121,8 +145,10 @@ const TransactionList = ({ account, setTransactionFormData }) => {
                   balance={runningBalance}
                   index={index}
                   key={index}
+                  onMoveTransaction={moveTransaction}
                   setTransactionFormData={setTransactionFormData}
                   transaction={transaction}
+                  transactionCount={transactions.length}
                 />
               );
             })}
