@@ -10,8 +10,8 @@ const AccountHeading = ({ _id, name, balance, setAccountFormData }) => {
       }}
       sx={{
         justifyContent: 'space-between',
+        flexWrap: 'wrap',
       }}
-      flexWrap="wrap"
     >
       <Typography
         variant="h4"
