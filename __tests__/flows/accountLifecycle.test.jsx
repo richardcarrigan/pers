@@ -33,26 +33,11 @@ jest.mock('react-datepicker', () => {
   };
 });
 
-jest.mock(
-  '@atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration',
-  () => {
-    return {
-      DragDropContext: ({ children }) => children,
-      Droppable: ({ children }) =>
-        children({
-          innerRef: () => {},
-          droppableProps: {},
-          placeholder: null,
-        }),
-      Draggable: ({ children }) =>
-        children({
-          innerRef: () => {},
-          draggableProps: {},
-          dragHandleProps: {},
-        }),
-    };
-  },
-);
+jest.mock('@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter', () => ({
+  draggable: jest.fn(() => () => {}),
+  dropTargetForElements: jest.fn(() => () => {}),
+  monitorForElements: jest.fn(() => () => {}),
+}));
 
 const USER_ID = 'jest-user';
 

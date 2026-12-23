@@ -4,7 +4,11 @@
   "private": true,
   "dependencies": {
     "@apollo/client": "^4.3.12",
-    "@atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration": "^3.5.3",
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.2",
+    "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "^3.2.3",
+    "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.1",
+    "@atlaskit/pragmatic-drag-and-drop-live-region": "^2.1.0",
+    "@atlaskit/pragmatic-drag-and-drop-react-drop-indicator": "^4.3.0",
     "@auth0/auth0-react": "^2.32.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
