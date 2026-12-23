@@ -308,8 +308,7 @@ beforeEach(() => {
   });
 });
 
-test('unauthenticated Accounts navigation requests Auth0 login', async () => {
-  const user = userEvent.setup();
+test('Auth0 login triggered on initial app load', async () => {
   const loginWithRedirect = jest.fn();
 
   useAuth0.mockReturnValue({
@@ -322,22 +321,18 @@ test('unauthenticated Accounts navigation requests Auth0 login', async () => {
 
   renderApp();
 
-  await user.click(screen.getByRole('button', { name: 'Accounts' }));
-
-  expect(loginWithRedirect).toHaveBeenCalledTimes(1);
+  await waitFor(() => {
+    expect(loginWithRedirect).toHaveBeenCalledTimes(1);
+  });
 });
 
 test('creates, edits, reorders, and deletes an account and its transactions', async () => {
   const user = userEvent.setup();
   const database = renderApp();
 
-  // 1. Navigate from home page to Accounts page
-  await user.click(screen.getByRole('button', { name: 'Accounts' }));
-  expect(
-    await screen.findByRole('heading', { name: 'Your Accounts' }),
-  ).toBeInTheDocument();
+  await screen.findByRole('heading', { name: 'Your Accounts' });
 
-  // 2. Create a new account named 'Checking' with a balance of $500
+  // 1. Create a new account named 'Checking' with a balance of $500
   await user.click(screen.getByRole('button', { name: 'add' }));
   await user.type(
     within(getAccountDialog()).getByLabelText('Account Name'),
@@ -350,14 +345,14 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
   await submitDialog(user, getAccountDialog());
   getAccountDialog().close();
 
-  // 3. Navigate from Accounts page to account detail page
+  // 2. Navigate from Accounts page to account detail page
   await screen.findByText('Checking');
   await user.click(screen.getByRole('button', { name: 'View Transactions' }));
   expect(
     await screen.findByRole('heading', { name: 'Checking' }),
   ).toBeInTheDocument();
 
-  // 4. Change the account name to 'Updated checking' and balance to $750
+  // 3. Change the account name to 'Updated checking' and balance to $750
   await user.click(accountActionButtons('Checking')[0]);
   await user.clear(within(getAccountDialog()).getByLabelText('Account Name'));
   await user.type(
@@ -379,7 +374,7 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
   ).toBeInTheDocument();
   expect(screen.getByText('$750.00')).toBeInTheDocument();
 
-  // 5. Create a transaction.
+  // 4. Create a transaction.
   await submitTransaction(user, {
     description: 'New transaction',
     amount: 25,

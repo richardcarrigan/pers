@@ -1,16 +1,15 @@
-import { useMemo, useState } from 'react';
 import { CssBaseline, useMediaQuery } from '@mui/material';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Route, BrowserRouter as Router, Routes } from 'react-router-dom';
 
-import Home from './pages/Home';
-import Accounts from './pages/Accounts';
 import Account from './pages/Account';
+import Accounts from './pages/Accounts';
 import Profile from './pages/Profile';
 
+import Footer from './components/Footer';
 import Header from './components/Header';
 import PrivateRoute from './components/PrivateRoute';
-import Footer from './components/Footer';
 
 function App() {
   const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
@@ -36,10 +35,10 @@ function App() {
       }),
     [prefersDarkMode],
   );
-  
+
   const [accountFormData, setAccountFormData] = useState({
     name: '',
-    balance: ''
+    balance: '',
   });
 
   return (
@@ -49,37 +48,36 @@ function App() {
         <Header />
         <main>
           <Routes>
-            <Route path='/' element={<Home />} />
             <Route
-              path='/accounts'
+              path="/"
               element={
                 <PrivateRoute>
                   <Accounts
                     accountFormData={accountFormData}
                     setAccountFormData={setAccountFormData}
-                    />
+                  />
                 </PrivateRoute>
               }
-              />
+            />
             <Route
-              path='/accounts/:id'
+              path="/accounts/:id"
               element={
                 <PrivateRoute>
                   <Account
                     accountFormData={accountFormData}
                     setAccountFormData={setAccountFormData}
-                    />
+                  />
                 </PrivateRoute>
               }
-              />
+            />
             <Route
-              path='/profile'
+              path="/profile"
               element={
                 <PrivateRoute>
                   <Profile />
                 </PrivateRoute>
               }
-              />
+            />
           </Routes>
         </main>
         <Footer />
