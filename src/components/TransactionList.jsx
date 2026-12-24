@@ -1,10 +1,12 @@
 import { useMutation, useQuery } from '@apollo/client/react';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import { extractClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import { announce } from '@atlaskit/pragmatic-drag-and-drop-live-region';
 import { monitorForElements } from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
 import { reorder } from '@atlaskit/pragmatic-drag-and-drop/utils/reorder';
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import CloseIcon from '@mui/icons-material/Close';
+import SearchIcon from '@mui/icons-material/Search';
 import {
   Alert,
   Box,
@@ -41,6 +43,7 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
   const [updateUserSettings, { loading: updatingSortOrder }] =
     useMutation(UPDATE_USER_SETTINGS);
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [sortOrderError, setSortOrderError] = useState('');
   const {
     data: settingsData,
@@ -166,6 +169,14 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
     }
   };
 
+  const handleToggleSearch = () => {
+    setSearchOpen((isOpen) => !isOpen);
+
+    if (searchOpen) {
+      setSearchTerm('');
+    }
+  };
+
   const moveTransaction = useCallback(
     (startIndex, finishIndex, copyDateFromNeighbor = false) => {
       if (
@@ -268,13 +279,6 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
 
   return (
     <>
-      <TextField
-        fullWidth
-        label="Search transactions"
-        margin="normal"
-        onChange={(event) => setSearchTerm(event.target.value)}
-        value={searchTerm}
-      />
       {(settingsError || sortOrderError) && (
         <Alert severity="error">
           {sortOrderError || settingsError.message}
@@ -293,15 +297,60 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
             }}
           >
             <TableRow>
-              <TableCell sx={{ py: 0 }}>
+              <TableCell sx={{ py: 0, height: 56 }}>
                 <Box
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    gap: 1,
                   }}
                 >
-                  <span>Description</span>
+                  <Box sx={{ whiteSpace: 'nowrap' }}>
+                    <span>Description</span>
+                    {searchOpen && (
+                      <TextField
+                        autoFocus
+                        id="transaction-search-field"
+                        inputProps={{ 'aria-label': 'Search transactions' }}
+                        onChange={(event) => setSearchTerm(event.target.value)}
+                        placeholder="Search"
+                        size="small"
+                        sx={{
+                          width: 180,
+                          maxWidth: '45%',
+                          ml: 1,
+                          verticalAlign: 'middle',
+                        }}
+                        value={searchTerm}
+                      />
+                    )}
+                    <IconButton
+                      aria-controls={
+                        searchOpen ? 'transaction-search-field' : undefined
+                      }
+                      aria-expanded={searchOpen}
+                      aria-label={
+                        searchOpen
+                          ? 'Close transaction search'
+                          : 'Search transactions'
+                      }
+                      onClick={handleToggleSearch}
+                      size="small"
+                      sx={{ ml: 1, verticalAlign: 'middle' }}
+                      title={
+                        searchOpen
+                          ? 'Close and clear search'
+                          : 'Search transactions'
+                      }
+                    >
+                      {searchOpen ? (
+                        <CloseIcon fontSize="small" />
+                      ) : (
+                        <SearchIcon fontSize="small" />
+                      )}
+                    </IconButton>
+                  </Box>
                   <IconButton
                     aria-label={`Sort ${
                       sortOrder === OLDEST_TO_NEWEST
