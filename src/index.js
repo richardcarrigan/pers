@@ -1,10 +1,11 @@
 import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 import { ApolloProvider } from '@apollo/client/react';
-import { Auth0Provider } from '@auth0/auth0-react';
 import { Analytics } from '@vercel/analytics/react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
 
 import App from './App';
+import Auth0ProviderWithNavigate from './components/Auth0ProviderWithNavigate';
 import './index.css';
 import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 
@@ -45,15 +46,13 @@ const root = createRoot(container);
 
 root.render(
   <>
-    <Auth0Provider
-      domain="dev-4d6u7snvyprxooqo.us.auth0.com"
-      clientId="XPGKdNsp1T9ZvwQ69a8G30aQYdhZ0aNT"
-      redirectUri={`${window.location.origin}`}
-    >
-      <ApolloProvider client={client}>
-        <App />
-      </ApolloProvider>
-    </Auth0Provider>
+    <BrowserRouter>
+      <Auth0ProviderWithNavigate>
+        <ApolloProvider client={client}>
+          <App />
+        </ApolloProvider>
+      </Auth0ProviderWithNavigate>
+    </BrowserRouter>
     <Analytics />
   </>,
 );

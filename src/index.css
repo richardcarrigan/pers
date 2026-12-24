@@ -110,7 +110,7 @@ thead {
   background-color: white;
 }
 
-.transDate, .transBalance {
+.transBalance {
   color: rgb(122, 122, 122);
   font-style: italic;
   font-size: 0.7rem;

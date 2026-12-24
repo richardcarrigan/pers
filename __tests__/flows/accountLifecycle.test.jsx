@@ -10,6 +10,7 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { Observable } from 'rxjs';
 import App from '../../src/App';
 
@@ -53,7 +54,7 @@ function snapshot(account) {
 }
 
 function createTestClient() {
-  const database = { accounts: [] };
+  const database = { accounts: [], getAccountReads: 0 };
 
   const link = new ApolloLink(
     (operation) =>
@@ -91,6 +92,7 @@ function createTestClient() {
             }
 
             case 'GetAccount': {
+              database.getAccountReads += 1;
               const account = database.accounts.find(
                 (item) => item._id === variables.id,
               );
@@ -201,9 +203,11 @@ function renderApp() {
   const { client, database } = createTestClient();
 
   render(
-    <ApolloProvider client={client}>
-      <App />
-    </ApolloProvider>,
+    <MemoryRouter>
+      <ApolloProvider client={client}>
+        <App />
+      </ApolloProvider>
+    </MemoryRouter>,
   );
 
   return database;
@@ -233,7 +237,16 @@ async function openTransactionActions(user, description) {
   await user.click(
     screen.getByRole('button', { name: `Actions for ${description}` }),
   );
-  return within(await screen.findByRole('menu'));
+  const actions = within(await screen.findByRole('menu'));
+
+  await waitFor(() => {
+    expect(
+      window.getComputedStyle(actions.getByRole('menuitem', { name: 'Edit' }))
+        .pointerEvents,
+    ).not.toBe('none');
+  });
+
+  return actions;
 }
 
 async function submitTransaction(user, transaction) {
@@ -316,6 +329,7 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
   expect(
     await screen.findByRole('heading', { name: 'Checking' }),
   ).toBeInTheDocument();
+  expect(database.getAccountReads).toBe(1);
 
   // 3. Change the account name to 'Updated checking' and balance to $750
   await user.click(accountActionButtons('Checking')[0]);
@@ -356,8 +370,23 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
     description: 'Second transaction',
     amount: 10,
     type: 'income',
-    date: '2026-03-15',
+    date: '2026-03-14',
   });
+
+  await user.click(
+    screen.getByRole('button', { name: 'Search transactions' }),
+  );
+  const searchField = screen.getByPlaceholderText('Search');
+  await user.type(searchField, 'SECOND');
+  expect(screen.getByText('Second transaction')).toBeInTheDocument();
+  expect(screen.queryByText('New transaction')).not.toBeInTheDocument();
+  await user.clear(searchField);
+  expect(screen.getByText('New transaction')).toBeInTheDocument();
+
+  await user.type(searchField, 'no matching transaction');
+  expect(screen.getByText('No transactions found.')).toBeInTheDocument();
+  await user.clear(searchField);
+
   actions = await openTransactionActions(user, 'Second transaction');
   expect(
     actions.getByRole('menuitem', { name: 'Move down' }),
@@ -367,6 +396,9 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
     expect(
       database.accounts[0].transactions.map(({ description }) => description),
     ).toEqual(['Second transaction', 'New transaction']);
+  });
+  await waitFor(() => {
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   actions = await openTransactionActions(user, 'Second transaction');
@@ -415,6 +447,7 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
       screen.queryByText('New transaction updated'),
     ).not.toBeInTheDocument();
   });
+  expect(database.getAccountReads).toBe(1);
 
   // 8. Delete the account
   await user.click(accountActionButtons('Updated checking')[1]);

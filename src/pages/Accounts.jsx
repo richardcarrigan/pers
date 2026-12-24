@@ -9,6 +9,7 @@ import {
   CardActions,
   CardContent,
   Fab,
+  Skeleton,
   Typography
 } from '@mui/material';
 
@@ -23,7 +24,31 @@ const Accounts = ({ accountFormData, setAccountFormData }) => {
 
   const { loading, error, data } = useQuery(GET_ACCOUNTS, { variables: { userId }});
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) {
+    return (
+      <>
+        <h1>Your Accounts</h1>
+        <div
+          className="accounts"
+          role="region"
+          aria-label="Accounts"
+          aria-busy="true"
+        >
+          {Array.from({ length: 3 }, (_, index) => (
+            <Card raised sx={{ minWidth: 275 }} key={index}>
+              <CardContent>
+                <Skeleton variant="text" width="60%" height={38} />
+                <Skeleton variant="text" width="45%" />
+              </CardContent>
+              <CardActions>
+                <Skeleton variant="rounded" width={140} height={32} />
+              </CardActions>
+            </Card>
+          ))}
+        </div>
+      </>
+    );
+  }
   if (error) return <p>{error.message}</p>;
 
   return (
