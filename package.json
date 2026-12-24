@@ -60,6 +60,7 @@
     "@types/react-datepicker": "^7.0.0",
     "@types/react-dom": "^19.3.0",
     "jest": "^27.5.1",
+    "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
   "allowScripts": {

@@ -1,7 +1,7 @@
 import type { CodegenConfig } from '@graphql-codegen/cli';
 
 const config: CodegenConfig = {
-  schema: '../pers-api/api/schema.graphql',
+  schema: '../pers-api/api/schema.ts',
   documents: ['src/graphQL/**/*.{ts,tsx}'],
   generates: {
     './src/generated/graphql.ts': {

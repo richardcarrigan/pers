@@ -21,5 +21,11 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src", "codegen.ts"]
+  "include": [
+    "src",
+    "codegen.ts",
+    "jest.config.ts",
+    "jest.setup.ts",
+    "jest.styleMock.ts"
+  ]
 }

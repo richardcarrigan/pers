@@ -3,7 +3,6 @@
  * https://jestjs.io/docs/configuration
  */
 
-/** @type {import('jest').Config} */
 const config = {
   // All imported modules in your tests should be mocked automatically
   // automock: false,
@@ -212,4 +211,4 @@ const config = {
   // watchman: true,
 };
 
-module.exports = config;
+export default config;
