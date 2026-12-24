@@ -20,8 +20,11 @@ const Profile = () => {
     );
   }
 
+  if (!isAuthenticated) {
+    return null;
+  }
+
   return (
-    isAuthenticated && (
       <div>
         {user && (
           <>
@@ -31,7 +34,6 @@ const Profile = () => {
           </>
         )}
       </div>
-    )
   );
 };
 

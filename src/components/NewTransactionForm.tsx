@@ -1,4 +1,3 @@
-import { FaDollarSign } from 'react-icons/fa';
 import { useMutation } from "@apollo/client/react";
 import DatePicker from 'react-datepicker';
 
@@ -155,7 +154,7 @@ const NewTransactionForm = ({
   }
 
   if (loading || error) {
-    return;
+    return null;
   }
 
   return (
@@ -176,7 +175,7 @@ const NewTransactionForm = ({
       />
       <label htmlFor='amount'>Amount</label>
       <div className='amountInputWithIcon'>
-        <FaDollarSign />
+        <span aria-hidden="true">$</span>
         <input
           type='number'
           min='0'

@@ -1,4 +1,3 @@
-import { FaDollarSign } from 'react-icons/fa';
 import { useMutation } from "@apollo/client/react";
 import { useAuth0 } from '@auth0/auth0-react';
 import Modal from './Modal';
@@ -181,7 +180,7 @@ const NewAccountForm = ({
       />
       <label htmlFor='balance'>Current Balance</label>
       <div className='amountInputWithIcon'>
-        <FaDollarSign />
+        <span aria-hidden="true">$</span>
         <input
           id='balance'
           type='number'

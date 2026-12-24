@@ -40,7 +40,7 @@ const DeleteAccountForm = ({ _id }: DeleteAccountFormProps) => {
       }
       const data = {
         accounts: (existing?.accounts ?? [])
-          .filter((account) => account !== null)
+          .filter((account): account is NonNullable<typeof account> => account !== null)
           .filter((account) => {
         return account._id !== deleteAccount._id;
           }),

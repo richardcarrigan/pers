@@ -78,7 +78,7 @@ const Accounts = ({
     <>
       <h1>Your Accounts</h1>
       <div className='accounts'>
-        {(data?.accounts ?? []).filter((account) => account !== null).map(account => {
+        {(data?.accounts ?? []).filter((account): account is NonNullable<typeof account> => account !== null).map(account => {
           return (
             <Card raised={true} sx={{ minWidth: 275 }} key={account._id}>
               <CardContent>

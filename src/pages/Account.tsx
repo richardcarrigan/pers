@@ -131,7 +131,7 @@ export default function Account({
     name,
     balance,
     transactions: account.transactions
-      .filter((transaction) => transaction !== null)
+      .filter((transaction): transaction is NonNullable<typeof transaction> => transaction !== null)
       .map((transaction) => ({
         __typename: 'Transaction',
         description: transaction.description,
