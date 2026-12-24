@@ -45,7 +45,22 @@ const NewTransactionForm = ({
       transactions.push(reducedFormData);
     } else {
       // Update existing transaction within array
+      const originalStartDate = transactions[index].startDate;
       transactions[index] = reducedFormData;
+
+      if (originalStartDate !== reducedFormData.startDate) {
+        const [updatedTransaction] = transactions.splice(index, 1);
+        const updatedDate = Number(updatedTransaction.startDate);
+        const insertionIndex = transactions.findIndex(
+          ({ startDate }) => Number(startDate) > updatedDate,
+        );
+
+        transactions.splice(
+          insertionIndex === -1 ? transactions.length : insertionIndex,
+          0,
+          updatedTransaction,
+        );
+      }
     }
 
     transactions = transactions.map(transaction => {
