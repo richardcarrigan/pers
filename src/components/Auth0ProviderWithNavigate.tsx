@@ -1,10 +1,18 @@
 import { Auth0Provider } from '@auth0/auth0-react';
 import { useNavigate } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import type { AppState } from '@auth0/auth0-react';
 
-const Auth0ProviderWithNavigate = ({ children }) => {
+interface Auth0ProviderWithNavigateProps {
+  children: ReactNode;
+}
+
+const Auth0ProviderWithNavigate = ({
+  children,
+}: Auth0ProviderWithNavigateProps) => {
   const navigate = useNavigate();
 
-  const onRedirectCallback = (appState) => {
+  const onRedirectCallback = (appState?: AppState) => {
     navigate(appState?.returnTo || window.location.pathname, {
       replace: true,
     });
@@ -14,7 +22,7 @@ const Auth0ProviderWithNavigate = ({ children }) => {
     <Auth0Provider
       domain="dev-4d6u7snvyprxooqo.us.auth0.com"
       clientId="XPGKdNsp1T9ZvwQ69a8G30aQYdhZ0aNT"
-      redirectUri={`${window.location.origin}`}
+      authorizationParams={{ redirect_uri: window.location.origin }}
       cacheLocation="localstorage"
       useRefreshTokens
       onRedirectCallback={onRedirectCallback}

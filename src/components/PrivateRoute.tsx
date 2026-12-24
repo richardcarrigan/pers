@@ -2,8 +2,13 @@ import { useAuth0 } from '@auth0/auth0-react';
 import { Box, Skeleton } from '@mui/material';
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import type { ReactElement } from 'react';
 
-const PrivateRoute = ({ children }) => {
+interface PrivateRouteProps {
+  children: ReactElement;
+}
+
+const PrivateRoute = ({ children }: PrivateRouteProps): ReactElement => {
   const { isAuthenticated, loginWithRedirect, isLoading } = useAuth0();
   const location = useLocation();
   const returnTo = `${location.pathname}${location.search}${location.hash}`;

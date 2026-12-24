@@ -6,25 +6,45 @@ import { DELETE_ACCOUNT } from '../graphQL/mutations';
 import { GET_ACCOUNTS } from '../graphQL/queries';
 
 import Modal from './Modal';
+import type {
+  DeleteAccountMutation,
+  DeleteAccountMutationVariables,
+  GetAccountsQuery,
+} from '../generated/graphql';
 
-const DeleteAccountForm = ({ _id }) => {
+interface DeleteAccountFormProps {
+  _id: string;
+}
+
+const DeleteAccountForm = ({ _id }: DeleteAccountFormProps) => {
   const { user } = useAuth0();
-  const userId = user.sub;
+  const userId = user?.sub;
+  if (!userId) {
+    throw new Error('Authenticated user ID is unavailable');
+  }
 
   const navigate = useNavigate();
 
-  const [deleteAccount] = useMutation(DELETE_ACCOUNT, {
-    update(cache, { data: { deleteAccount } }) {
-      const data = {
-        ...cache.readQuery({
-          query: GET_ACCOUNTS,
-          variables: { userId },
-        }),
-      };
-      const updatedAccounts = data.accounts.filter((account) => {
-        return account._id !== deleteAccount._id;
+  const [deleteAccount] = useMutation<
+    DeleteAccountMutation,
+    DeleteAccountMutationVariables
+  >(DELETE_ACCOUNT, {
+    update(cache, result) {
+      const deleteAccount = result.data?.deleteAccount;
+      const existing = cache.readQuery<GetAccountsQuery>({
+        query: GET_ACCOUNTS,
+        variables: { userId },
       });
-      data.accounts = updatedAccounts;
+      if (!deleteAccount) {
+        return;
+      }
+      const data = {
+        accounts: (existing?.accounts ?? [])
+          .filter((account): account is NonNullable<typeof account> => account !== null)
+          .filter((account) => {
+        return account._id !== deleteAccount._id;
+          }),
+      };
       cache.writeQuery({ query: GET_ACCOUNTS, variables: { userId }, data });
     },
   });
@@ -38,9 +58,10 @@ const DeleteAccountForm = ({ _id }) => {
         deleteAccount({
           variables: { accountId: _id },
           optimisticResponse: {
+            __typename: 'Mutation',
             deleteAccount: {
               _id,
-              __typename: 'Account',
+              __typename: 'DeleteAccountPayload',
             },
           },
         });

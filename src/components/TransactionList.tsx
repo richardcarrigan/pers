@@ -21,6 +21,20 @@ import {
   TextField,
 } from '@mui/material';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import type {
+  GetUserSettingsQuery,
+  GetUserSettingsQueryVariables,
+  UpdateAccountMutation,
+  UpdateAccountMutationVariables,
+  UpdateUserSettingsMutation,
+  UpdateUserSettingsMutationVariables,
+} from '../generated/graphql';
+import type {
+  Account,
+  Transaction as TransactionModel,
+  TransactionFormSetter,
+  TransactionSortOrder,
+} from '../types';
 
 import Transaction from '../components/Transaction';
 import { UPDATE_ACCOUNT, UPDATE_USER_SETTINGS } from '../graphQL/mutations';
@@ -36,12 +50,28 @@ const transactionDateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
 });
 
-const TransactionList = ({ account, setTransactionFormData, userId }) => {
+interface TransactionListProps {
+  account: Account;
+  setTransactionFormData: TransactionFormSetter;
+  userId: string;
+}
+
+const TransactionList = ({
+  account,
+  setTransactionFormData,
+  userId,
+}: TransactionListProps) => {
   const { _id: accountId, name, balance, transactions } = account;
 
-  const [updateAccount] = useMutation(UPDATE_ACCOUNT);
+  const [updateAccount] =
+    useMutation<UpdateAccountMutation, UpdateAccountMutationVariables>(
+      UPDATE_ACCOUNT,
+    );
   const [updateUserSettings, { loading: updatingSortOrder }] =
-    useMutation(UPDATE_USER_SETTINGS);
+    useMutation<
+      UpdateUserSettingsMutation,
+      UpdateUserSettingsMutationVariables
+    >(UPDATE_USER_SETTINGS);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [sortOrderError, setSortOrderError] = useState('');
@@ -49,8 +79,11 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
     data: settingsData,
     error: settingsError,
     loading: loadingSettings,
-  } = useQuery(GET_USER_SETTINGS, { variables: { userId } });
-  const sortOrder =
+  } = useQuery<GetUserSettingsQuery, GetUserSettingsQueryVariables>(
+    GET_USER_SETTINGS,
+    { variables: { userId } },
+  );
+  const sortOrder: TransactionSortOrder =
     settingsData?.userSettings?.transactionSortOrder ?? OLDEST_TO_NEWEST;
 
   const indexedTransactions = useMemo(
@@ -79,7 +112,14 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
     [indexedTransactions, sortOrder],
   );
   const transactionGroups = useMemo(() => {
-    const groups = [];
+    const groups: Array<{
+      date: string;
+      transactions: Array<{
+        transaction: TransactionModel;
+        originalIndex: number;
+        displayIndex: number;
+      }>;
+    }> = [];
 
     sortedTransactions.forEach((entry, displayIndex) => {
       const date = transactionDateFormatter.format(
@@ -114,7 +154,7 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
     [searchTerm, transactionGroups],
   );
   const transactionBalances = useMemo(() => {
-    const balances = new Map();
+    const balances = new Map<number, number>();
     let chronologicalBalance = balance;
     const chronologicalTransactions = [...indexedTransactions].sort(
       (first, second) => {
@@ -146,6 +186,7 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
       await updateUserSettings({
         variables: { userId, transactionSortOrder },
         optimisticResponse: {
+          __typename: 'Mutation',
           updateUserSettings: {
             __typename: 'UserSettings',
             userId,
@@ -165,7 +206,9 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
         },
       });
     } catch (error) {
-      setSortOrderError(error.message);
+      setSortOrderError(
+        error instanceof Error ? error.message : 'Unable to update sort order',
+      );
     }
   };
 
@@ -178,7 +221,11 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
   };
 
   const moveTransaction = useCallback(
-    (startIndex, finishIndex, copyDateFromNeighbor = false) => {
+    (
+      startIndex: number,
+      finishIndex: number,
+      copyDateFromNeighbor = false,
+    ) => {
       if (
         startIndex === finishIndex ||
         startIndex < 0 ||
@@ -195,15 +242,23 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
         finishIndex,
       }).map((transaction) => {
         const { __typename, ...reducedTransaction } = transaction;
-        return reducedTransaction;
+        return {
+          __typename: 'Transaction' as const,
+          ...reducedTransaction,
+        };
       });
 
       if (copyDateFromNeighbor) {
         const neighborIndex =
           finishIndex === 0 ? finishIndex + 1 : finishIndex - 1;
+        const transactionToUpdate = updatedTransactions[finishIndex];
+        const neighbor = updatedTransactions[neighborIndex];
+        if (!transactionToUpdate || !neighbor) {
+          return;
+        }
         updatedTransactions[finishIndex] = {
-          ...updatedTransactions[finishIndex],
-          startDate: updatedTransactions[neighborIndex].startDate,
+          ...transactionToUpdate,
+          startDate: neighbor.startDate,
         };
       }
 
@@ -215,6 +270,7 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
           transactions: updatedTransactions,
         },
         optimisticResponse: {
+          __typename: 'Mutation',
           updateAccount: {
             _id: accountId,
             __typename: 'Account',
@@ -226,7 +282,7 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
       });
 
       announce(
-        `Moved ${sortedTransactions[startIndex].transaction.description} to position ${
+        `Moved ${sortedTransactions[startIndex]?.transaction.description ?? 'Transaction'} to position ${
           finishIndex + 1
         } of ${sortedTransactions.length}.`,
       );
@@ -281,7 +337,7 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
     <>
       {(settingsError || sortOrderError) && (
         <Alert severity="error">
-          {sortOrderError || settingsError.message}
+          {sortOrderError || settingsError?.message || 'Unable to load settings'}
         </Alert>
       )}
       <TableContainer
@@ -402,7 +458,7 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
                   {groupTransactions.map(
                     ({ transaction, originalIndex, displayIndex }) => (
                       <Transaction
-                        balance={transactionBalances.get(originalIndex)}
+                        balance={transactionBalances.get(originalIndex) ?? balance}
                         index={displayIndex}
                         key={originalIndex}
                         onMoveTransaction={moveTransaction}

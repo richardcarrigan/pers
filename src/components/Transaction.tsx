@@ -20,6 +20,21 @@ import {
   TableRow,
 } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
+import type { Transaction as TransactionModel, TransactionFormSetter } from '../types';
+
+interface TransactionProps {
+  balance: number;
+  index: number;
+  onMoveTransaction: (
+    startIndex: number,
+    finishIndex: number,
+    copyDateFromNeighbor?: boolean,
+  ) => void;
+  setTransactionFormData: TransactionFormSetter;
+  transaction: TransactionModel;
+  transactionIndex: number;
+  transactionCount: number;
+}
 
 export default function Transaction({
   balance,
@@ -29,20 +44,22 @@ export default function Transaction({
   transaction,
   transactionIndex,
   transactionCount,
-}) {
+}: TransactionProps) {
   const { amount, description, type } = transaction;
 
-  const [closestEdge, setClosestEdge] = useState(null);
-  const rowRef = useRef(null);
-  const dragHandleRef = useRef(null);
+  const [closestEdge, setClosestEdge] =
+    useState<ReturnType<typeof extractClosestEdge>>(null);
+  const rowRef = useRef<HTMLTableRowElement>(null);
+  const dragHandleRef = useRef<HTMLSpanElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [menuAnchorEl, setMenuAnchorEl] = useState(null);
+  const [menuAnchorEl, setMenuAnchorEl] =
+    useState<HTMLElement | null>(null);
   const menuOpen = Boolean(menuAnchorEl);
   const menuId = `transaction-menu-${index}`;
 
   const closeMenu = () => setMenuAnchorEl(null);
 
-  const handleMove = (destinationIndex) => {
+  const handleMove = (destinationIndex: number) => {
     closeMenu();
     onMoveTransaction(index, destinationIndex);
   };
@@ -161,7 +178,10 @@ export default function Transaction({
         </div>
         <div
           className="transBalance"
-          style={{ color: balance < 0 && 'red', textAlign: 'right' }}
+          style={{
+            color: balance < 0 ? 'red' : undefined,
+            textAlign: 'right',
+          }}
         >
           {Intl.NumberFormat('en-us', {
             style: 'currency',

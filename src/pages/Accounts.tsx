@@ -15,14 +15,37 @@ import {
 
 import NewAccountForm from '../components/NewAccountForm';
 import { GET_ACCOUNTS } from '../graphQL/queries';
+import type {
+  GetAccountsQuery,
+  GetAccountsQueryVariables,
+} from '../generated/graphql';
+import type {
+  AccountFormData,
+  AccountFormSetter,
+} from '../types';
 
-const Accounts = ({ accountFormData, setAccountFormData }) => {
+interface AccountsProps {
+  accountFormData: AccountFormData;
+  setAccountFormData: AccountFormSetter;
+}
+
+const Accounts = ({
+  accountFormData,
+  setAccountFormData,
+}: AccountsProps) => {
   const { user } = useAuth0();
   const navigate = useNavigate();
 
-  const userId = user.sub;
+  const userId = user?.sub;
+  if (!userId) {
+    throw new Error('Authenticated user ID is unavailable');
+  }
 
-  const { loading, error, data } = useQuery(GET_ACCOUNTS, { variables: { userId }});
+  const { loading, error, data } =
+    useQuery<GetAccountsQuery, GetAccountsQueryVariables>(
+      GET_ACCOUNTS,
+      { variables: { userId } },
+    );
 
   if (loading) {
     return (
@@ -55,7 +78,7 @@ const Accounts = ({ accountFormData, setAccountFormData }) => {
     <>
       <h1>Your Accounts</h1>
       <div className='accounts'>
-        {data.accounts.map(account => {
+        {(data?.accounts ?? []).filter((account): account is NonNullable<typeof account> => account !== null).map(account => {
           return (
             <Card raised={true} sx={{ minWidth: 275 }} key={account._id}>
               <CardContent>

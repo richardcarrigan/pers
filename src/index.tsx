@@ -14,8 +14,13 @@ import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 // Learn more about service workers: https://cra.link/PWA
 serviceWorkerRegistration.register();
 
+const serverUrl = process.env.REACT_APP_SERVER_URL;
+if (!serverUrl) {
+  throw new Error('REACT_APP_SERVER_URL is required');
+}
+
 const client = new ApolloClient({
-  link: new HttpLink({ uri: process.env.REACT_APP_SERVER_URL }),
+  link: new HttpLink({ uri: serverUrl }),
 
   cache: new InMemoryCache({
     typePolicies: {
@@ -42,6 +47,9 @@ const client = new ApolloClient({
 });
 
 const container = document.getElementById('app');
+if (!container) {
+  throw new Error('App root element "#app" was not found');
+}
 const root = createRoot(container);
 
 root.render(

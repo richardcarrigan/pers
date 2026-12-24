@@ -1,4 +1,3 @@
-import { FaDollarSign } from 'react-icons/fa';
 import { useMutation } from "@apollo/client/react";
 import DatePicker from 'react-datepicker';
 
@@ -6,12 +5,29 @@ import 'react-datepicker/dist/react-datepicker.css';
 
 import Modal from './Modal';
 import { UPDATE_ACCOUNT } from '../graphQL/mutations';
+import type {
+  UpdateAccountMutation,
+  UpdateAccountMutationVariables,
+} from '../generated/graphql';
+import type {
+  Account,
+  Transaction,
+  TransactionFormData,
+  TransactionFormSetter,
+} from '../types';
+import type { ChangeEvent, FormEvent } from 'react';
+
+interface NewTransactionFormProps {
+  account: Account;
+  formData: TransactionFormData;
+  setFormData: TransactionFormSetter;
+}
 
 const NewTransactionForm = ({
   account,
   formData,
   setFormData
-}) => {
+}: NewTransactionFormProps) => {
   const {
     index,
     description,
@@ -21,9 +37,15 @@ const NewTransactionForm = ({
   } = formData;
 
   const [updateAccount, { loading, error }] =
-    useMutation(UPDATE_ACCOUNT);
+    useMutation<UpdateAccountMutation, UpdateAccountMutationVariables>(
+      UPDATE_ACCOUNT,
+    );
 
-  function handleFormChange(e) {
+  function handleFormChange(
+    e:
+      | ChangeEvent<HTMLInputElement | HTMLSelectElement>
+      | { target: { id: string; value: string } },
+  ) {
     if (e.target.id === 'amount' && !isNaN(parseFloat(e.target.value))) {
       setFormData({ ...formData, amount: parseFloat(e.target.value) });
     } else if (e.target.id === 'startDate') {
@@ -33,10 +55,17 @@ const NewTransactionForm = ({
     }
   };
 
-  function handleSubmit(e) {
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (typeof amount !== 'number') {
+      throw new Error('Transaction amount is required');
+    }
 
-    const { index, ...reducedFormData } = formData;
+    const { index, ...reducedFormDataWithAmount } = formData;
+    const reducedFormData = {
+      ...reducedFormDataWithAmount,
+      amount,
+    };
     const { _id: accountId, name, balance } = account;
     let transactions = [...account.transactions];
     
@@ -45,11 +74,18 @@ const NewTransactionForm = ({
       transactions.push(reducedFormData);
     } else {
       // Update existing transaction within array
-      const originalStartDate = transactions[index].startDate;
+      const existingTransaction = transactions[index];
+      if (!existingTransaction) {
+        throw new Error('Transaction is unavailable');
+      }
+      const originalStartDate = existingTransaction.startDate;
       transactions[index] = reducedFormData;
 
       if (originalStartDate !== reducedFormData.startDate) {
         const [updatedTransaction] = transactions.splice(index, 1);
+        if (!updatedTransaction) {
+          throw new Error('Transaction is unavailable');
+        }
         const updatedDate = Number(updatedTransaction.startDate);
         const insertionIndex = transactions.findIndex(
           ({ startDate }) => Number(startDate) > updatedDate,
@@ -65,18 +101,34 @@ const NewTransactionForm = ({
 
     transactions = transactions.map(transaction => {
       const { __typename, ...reducedTransaction } = transaction;
-      return reducedTransaction;
+      return {
+        __typename: 'Transaction' as const,
+        ...reducedTransaction,
+      };
     });
 
-    const updatedAccount = { accountId, name, balance, transactions };
+    const optimisticTransactions = transactions.map((transaction) => ({
+      __typename: 'Transaction' as const,
+      description: transaction.description,
+      amount: transaction.amount,
+      type: transaction.type,
+      startDate: transaction.startDate,
+    }));
+    const updatedAccount = {
+      accountId,
+      name,
+      balance,
+      transactions: optimisticTransactions,
+    };
 
-    const optimisticResponse = {
+    const optimisticResponse: UpdateAccountMutation = {
+      __typename: 'Mutation',
       updateAccount: {
         _id: accountId,
         __typename: 'Account',
         balance,
         name,
-        transactions
+        transactions: optimisticTransactions
       }
     }
 
@@ -102,7 +154,7 @@ const NewTransactionForm = ({
   }
 
   if (loading || error) {
-    return;
+    return null;
   }
 
   return (
@@ -123,7 +175,7 @@ const NewTransactionForm = ({
       />
       <label htmlFor='amount'>Amount</label>
       <div className='amountInputWithIcon'>
-        <FaDollarSign />
+        <span aria-hidden="true">$</span>
         <input
           type='number'
           min='0'
@@ -139,7 +191,6 @@ const NewTransactionForm = ({
       <select
         id='type'
         required
-        selected
         value={type}
         onChange={handleFormChange}
       >
@@ -149,9 +200,14 @@ const NewTransactionForm = ({
       <label htmlFor='startDate'>Date</label>
       <DatePicker
         id='startDate'
-        selected={startDate && new Date(Number(startDate))}
+        selected={startDate ? new Date(Number(startDate)) : null}
         onChange={date => {
-          handleFormChange({ target: { id: 'startDate', value: date } })
+          handleFormChange({
+            target: {
+              id: 'startDate',
+              value: date ? date.toISOString() : '',
+            },
+          })
         }}
         placeholderText='Transaction date'
       />

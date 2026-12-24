@@ -1,48 +1,96 @@
-import { FaDollarSign } from 'react-icons/fa';
 import { useMutation } from "@apollo/client/react";
 import { useAuth0 } from '@auth0/auth0-react';
 import Modal from './Modal';
 
 import { GET_ACCOUNT, GET_ACCOUNTS } from '../graphQL/queries';
 import { ADD_ACCOUNT, UPDATE_ACCOUNT } from '../graphQL/mutations';
+import type {
+  AddAccountMutation,
+  AddAccountMutationVariables,
+  UpdateAccountMutation,
+  UpdateAccountMutationVariables,
+  GetAccountsQuery,
+  GetAccountQuery,
+} from '../generated/graphql';
+import type {
+  Account,
+  AccountFormData,
+  AccountFormSetter,
+  Transaction,
+} from '../types';
+import type { ChangeEvent } from 'react';
+
+interface NewAccountFormProps {
+  account?: Account;
+  formData: AccountFormData;
+  setFormData: AccountFormSetter;
+}
 
 const NewAccountForm = ({
   account,
   formData,
   setFormData
-}) => {
+}: NewAccountFormProps) => {
   const { _id, name, balance } = formData;
   
   const { user } = useAuth0();
   
-  const userId = user.sub;
+  const userId = user?.sub;
+  if (!userId) {
+    throw new Error('Authenticated user ID is unavailable');
+  }
+  const authenticatedUserId: string = userId;
   
-  const [addAccount, { addMutationLoading, addMutationError }] = useMutation(
+  const [addAccount] = useMutation<
+    AddAccountMutation,
+    AddAccountMutationVariables
+  >(
     ADD_ACCOUNT,
     {
-      update(cache, { data: { addAccount } }) {
-        const data = { ...cache.readQuery({ query: GET_ACCOUNTS, variables: { userId } }) };
-        data.accounts = [...data.accounts, addAccount];
+      update(cache, result) {
+        const addAccount = result.data?.addAccount;
+        const existing = cache.readQuery<GetAccountsQuery>({
+          query: GET_ACCOUNTS,
+          variables: { userId },
+        });
+        if (!addAccount) {
+          return;
+        }
+        const data = {
+          accounts: [
+            ...(existing?.accounts ?? []).filter(
+              (item): item is NonNullable<typeof item> => item !== null,
+            ),
+            addAccount,
+          ],
+        };
         cache.writeQuery({ query: GET_ACCOUNTS, variables: { userId }, data });
       }
     }
     );
     
-  const [updateAccount, { updateMutationLoading, updateMutationError }] =
-    useMutation(UPDATE_ACCOUNT, {
-      update(cache, { data: { updateAccount } }) {
-        const data = {
-          ...cache.readQuery({
+  const [updateAccount] =
+    useMutation<UpdateAccountMutation, UpdateAccountMutationVariables>(
+      UPDATE_ACCOUNT,
+      {
+      update(cache, result) {
+        const updateAccount = result.data?.updateAccount;
+        const existing = cache.readQuery<GetAccountQuery>({
             query: GET_ACCOUNT,
             variables: { id: _id, userId }
-          })
-        };
+          });
+        const data = { ...existing };
+        if (!updateAccount) {
+          return;
+        }
         data.account = { ...updateAccount };
         cache.writeQuery({ query: GET_ACCOUNT, variables: { userId }, data });
       }
     });
     
-    function handleFormChange(e) {
+  function handleFormChange(
+    e: ChangeEvent<HTMLInputElement>,
+  ) {
     if (e.target.id === 'balance' && !isNaN(parseFloat(e.target.value))) {
       setFormData({ ...formData, [e.target.id]: parseFloat(e.target.value) });
     } else {
@@ -51,12 +99,21 @@ const NewAccountForm = ({
   };
 
   function handleSubmit() {
+    if (typeof balance !== 'number') {
+      throw new Error('Account balance is required');
+    }
     if (_id) {
+      if (!account) {
+        throw new Error('Account data is unavailable');
+      }
       let { transactions } = account;
 
-      transactions = transactions.map(transaction => {
+      const updateTransactions = transactions.map(transaction => {
         const { __typename, ...reducedTransaction } = transaction;
-        return reducedTransaction;
+        return {
+          __typename: 'Transaction' as const,
+          ...reducedTransaction,
+        };
       });
 
       updateAccount({
@@ -64,27 +121,29 @@ const NewAccountForm = ({
           accountId: _id,
           name,
           balance,
-          transactions
+          transactions: updateTransactions
         },
         optimisticResponse: {
+          __typename: 'Mutation',
           updateAccount: {
             _id,
             __typename: 'Account',
             name,
             balance,
-            transactions
+            transactions: updateTransactions
           }
         }
       });
     } else {
       addAccount({
-        variables: { ...formData, userId },
+        variables: { name, balance, userId: authenticatedUserId },
         optimisticResponse: {
+          __typename: 'Mutation',
           addAccount: {
             _id: 'temp-id',
             __typename: 'Account',
-            ...formData,
-            userId,
+            name,
+            balance,
             transactions: []
           }
         }
@@ -121,7 +180,7 @@ const NewAccountForm = ({
       />
       <label htmlFor='balance'>Current Balance</label>
       <div className='amountInputWithIcon'>
-        <FaDollarSign />
+        <span aria-hidden="true">$</span>
         <input
           id='balance'
           type='number'
