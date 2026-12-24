@@ -25,7 +25,7 @@ const TransactionList = ({ account, setTransactionFormData }) => {
   const [searchTerm, setSearchTerm] = useState('');
 
   const moveTransaction = useCallback(
-    (startIndex, finishIndex) => {
+    (startIndex, finishIndex, copyDateFromNeighbor = false) => {
       if (
         startIndex === finishIndex ||
         startIndex < 0 ||
@@ -44,6 +44,15 @@ const TransactionList = ({ account, setTransactionFormData }) => {
         const { __typename, ...reducedTransaction } = transaction;
         return reducedTransaction;
       });
+
+      if (copyDateFromNeighbor) {
+        const neighborIndex =
+          finishIndex === 0 ? finishIndex + 1 : finishIndex - 1;
+        updatedTransactions[finishIndex] = {
+          ...updatedTransactions[finishIndex],
+          startDate: updatedTransactions[neighborIndex].startDate,
+        };
+      }
 
       updateAccount({
         variables: {
@@ -108,7 +117,7 @@ const TransactionList = ({ account, setTransactionFormData }) => {
           }
 
           if (sourceIndex !== finishIndex) {
-            moveTransaction(sourceIndex, finishIndex);
+            moveTransaction(sourceIndex, finishIndex, true);
           }
         },
       }),
