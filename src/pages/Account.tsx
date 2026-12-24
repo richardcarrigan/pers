@@ -23,10 +23,32 @@ import NewAccountForm from '../components/NewAccountForm';
 import NewTransactionForm from '../components/NewTransactionForm';
 import TransactionList from '../components/TransactionList';
 import { GET_ACCOUNT } from '../graphQL/queries';
+import type {
+  GetAccountQuery,
+  GetAccountQueryVariables,
+} from '../generated/graphql';
+import type {
+  AccountFormData,
+  AccountFormSetter,
+  TransactionFormData,
+  Account,
+} from '../types';
 
-export default function Account({ accountFormData, setAccountFormData }) {
+interface AccountProps {
+  accountFormData: AccountFormData;
+  setAccountFormData: AccountFormSetter;
+}
+
+export default function Account({
+  accountFormData,
+  setAccountFormData,
+}: AccountProps) {
   const { id } = useParams();
-  const [transactionFormData, setTransactionFormData] = useState({
+  if (!id) {
+    throw new Error('Account ID route parameter is unavailable');
+  }
+  const [transactionFormData, setTransactionFormData] =
+    useState<TransactionFormData>({
     index: null,
     amount: '',
     description: '',
@@ -35,11 +57,16 @@ export default function Account({ accountFormData, setAccountFormData }) {
   });
 
   const { user } = useAuth0();
-  const userId = user.sub;
+  const userId = user?.sub;
+  if (!userId) {
+    throw new Error('Authenticated user ID is unavailable');
+  }
 
-  const { loading, error, data } = useQuery(GET_ACCOUNT, {
-    variables: { id, userId },
-  });
+  const { loading, error, data } =
+    useQuery<GetAccountQuery, GetAccountQueryVariables>(
+      GET_ACCOUNT,
+      { variables: { id, userId } },
+    );
 
   if (loading) {
     return (
@@ -94,8 +121,25 @@ export default function Account({ accountFormData, setAccountFormData }) {
   }
   if (error) return <p>Error 😢</p>;
 
-  const { account } = data;
+  const account = data?.account;
+  if (!account) {
+    return <p>Account not found</p>;
+  }
   const { name, balance } = account;
+  const accountView: Account = {
+    _id: account._id,
+    name,
+    balance,
+    transactions: account.transactions
+      .filter((transaction) => transaction !== null)
+      .map((transaction) => ({
+        __typename: 'Transaction',
+        description: transaction.description,
+        amount: transaction.amount,
+        startDate: transaction.startDate,
+        type: transaction.type,
+      })),
+  };
 
   return (
     <>
@@ -106,7 +150,7 @@ export default function Account({ accountFormData, setAccountFormData }) {
         setAccountFormData={setAccountFormData}
       />
       <TransactionList
-        account={account}
+        account={accountView}
         setTransactionFormData={setTransactionFormData}
         userId={userId}
       />
@@ -119,18 +163,18 @@ export default function Account({ accountFormData, setAccountFormData }) {
         <AddIcon />
       </Fab>
       <NewAccountForm
-        account={account}
+        account={accountView}
         formData={accountFormData}
         setFormData={setAccountFormData}
       />
       <NewTransactionForm
-        account={account}
+        account={accountView}
         formData={transactionFormData}
         setFormData={setTransactionFormData}
       />
       <DeleteAccountForm _id={id} />
       <DeleteTransactionForm
-        account={account}
+        account={accountView}
         formData={transactionFormData}
         setFormData={setTransactionFormData}
       />

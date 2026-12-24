@@ -1,8 +1,21 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import { ButtonGroup, IconButton, Stack, Typography } from '@mui/material';
+import type { AccountFormSetter } from '../types';
 
-const AccountHeading = ({ _id, name, balance, setAccountFormData }) => {
+interface AccountHeadingProps {
+  _id: string;
+  name: string;
+  balance: number;
+  setAccountFormData: AccountFormSetter;
+}
+
+const AccountHeading = ({
+  _id,
+  name,
+  balance,
+  setAccountFormData,
+}: AccountHeadingProps) => {
   return (
     <Stack
       direction={{

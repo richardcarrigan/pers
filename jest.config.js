@@ -94,7 +94,7 @@ const config = {
   moduleNameMapper: {
     '^react-router/dom$':
       '<rootDir>/node_modules/react-router/dist/development/dom-export.js',
-    '\\.css$': '<rootDir>/jest.styleMock.js',
+    '\\.css$': '<rootDir>/jest.styleMock.ts',
   },
 
   // An array of regexp pattern strings, matched against all module paths before considered 'visible' to the module loader
@@ -140,7 +140,7 @@ const config = {
 
   // The paths to modules that run some code to configure or set up the testing environment before each test
   // setupFiles: [],
-  setupFiles: ['<rootDir>/jest.setup.js'],
+  setupFiles: ['<rootDir>/jest.setup.ts'],
 
   // A list of paths to modules that run some code to configure or set up the testing framework before each test
   // setupFilesAfterEnv: [],

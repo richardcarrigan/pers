@@ -18,7 +18,7 @@ const LoginLogoutButton = () => {
 
       {/* If the user is not logged in */}
       {(!isAuthenticated && !isLoading) && (
-        <Button color='inherit' onClick={loginWithRedirect}>Log In</Button>
+        <Button color='inherit' onClick={() => void loginWithRedirect()}>Log In</Button>
       )}
     </>
   )

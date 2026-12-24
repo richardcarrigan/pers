@@ -10,6 +10,9 @@ import Profile from './pages/Profile';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import PrivateRoute from './components/PrivateRoute';
+import type {
+  AccountFormData,
+} from './types';
 
 function App() {
   const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
@@ -36,7 +39,8 @@ function App() {
     [prefersDarkMode],
   );
 
-  const [accountFormData, setAccountFormData] = useState({
+  const [accountFormData, setAccountFormData] =
+    useState<AccountFormData>({
     name: '',
     balance: '',
   });

@@ -1,6 +1,21 @@
 import { Button } from '@mui/material';
+import type { FormEventHandler, ReactNode } from 'react';
 
-const Modal = ({ id, heading, submitHandler, cancelHandler, children }) => {
+interface ModalProps {
+  id: string;
+  heading: string;
+  submitHandler: FormEventHandler<HTMLFormElement>;
+  cancelHandler?: () => void;
+  children: ReactNode;
+}
+
+const Modal = ({
+  id,
+  heading,
+  submitHandler,
+  cancelHandler,
+  children,
+}: ModalProps) => {
   return (
     <dialog id={id} className='modal'>
       <h1>{heading}</h1>
@@ -16,7 +31,7 @@ const Modal = ({ id, heading, submitHandler, cancelHandler, children }) => {
               if (cancelHandler) {
                 cancelHandler();
               }
-              document.getElementById(id).close();
+              (document.getElementById(id) as HTMLDialogElement | null)?.close();
             }}
           >
             Cancel
