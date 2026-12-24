@@ -25,3 +25,12 @@ export const GET_ACCOUNT = gql`
     }
   }
 `;
+
+export const GET_USER_SETTINGS = gql`
+  query GetUserSettings($userId: String!) {
+    userSettings(userId: $userId) {
+      userId
+      transactionSortOrder
+    }
+  }
+`;

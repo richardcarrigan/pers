@@ -47,6 +47,7 @@ export default function Account({ accountFormData, setAccountFormData }) {
       <TransactionList
         account={account}
         setTransactionFormData={setTransactionFormData}
+        userId={userId}
       />
       <Fab
         color="secondary"

@@ -13,8 +13,9 @@ Obviously it's not there yet, but it will be. For now, you can:
 3. Edit the name of each account
 4. Edit all details of a transaction
 5. Drag-and-drop transactions to reorder them (works with keyboard too!)
-6. Delete transactions
-7. Delete accounts (also deletes corresponding transactions)
+6. Sort transactions oldest-to-newest or newest-to-oldest (saved per user)
+7. Delete transactions
+8. Delete accounts (also deletes corresponding transactions)
 
 Here's a demo of the state as of September 2022:
 

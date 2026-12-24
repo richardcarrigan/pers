@@ -27,9 +27,10 @@ export default function Transaction({
   onMoveTransaction,
   setTransactionFormData,
   transaction,
+  transactionIndex,
   transactionCount,
 }) {
-  const { amount, description, startDate, type } = transaction;
+  const { amount, description, type } = transaction;
 
   const [closestEdge, setClosestEdge] = useState(null);
   const rowRef = useRef(null);
@@ -89,18 +90,6 @@ export default function Transaction({
     );
   }, [index]);
 
-  const options = {
-    timeZone: 'UTC',
-    weekday: 'short',
-    month: 'short',
-    year: 'numeric',
-    day: 'numeric',
-  };
-
-  const startDateFormatted = new Intl.DateTimeFormat('en-US', options).format(
-    new Date(Number(startDate)),
-  );
-
   return (
     <TableRow
       ref={rowRef}
@@ -147,7 +136,6 @@ export default function Transaction({
           <DragIndicatorIcon fontSize="small" />
         </Box>
         <div>{description}</div>
-        <div className="transDate">{startDateFormatted}</div>
       </TableCell>
       <TableCell
         width="30%"
@@ -214,7 +202,10 @@ export default function Transaction({
               closeMenu();
 
               if (description !== 'Initial balance') {
-                setTransactionFormData({ index, ...transaction });
+                setTransactionFormData({
+                  index: transactionIndex,
+                  ...transaction,
+                });
                 transactionModal.showModal();
               }
             }}
@@ -227,7 +218,10 @@ export default function Transaction({
               closeMenu();
 
               if (description !== 'Initial balance') {
-                setTransactionFormData({ index, ...transaction });
+                setTransactionFormData({
+                  index: transactionIndex,
+                  ...transaction,
+                });
                 deleteTransactionModal.showModal();
               }
             }}

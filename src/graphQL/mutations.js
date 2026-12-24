@@ -32,6 +32,21 @@ mutation UpdateAccount($accountId: ID!, $name: String!, $balance: Float!, $trans
 }
 `;
 
+export const UPDATE_USER_SETTINGS = gql`
+  mutation UpdateUserSettings(
+    $userId: String!
+    $transactionSortOrder: TransactionSortOrder!
+  ) {
+    updateUserSettings(
+      userId: $userId
+      transactionSortOrder: $transactionSortOrder
+    ) {
+      userId
+      transactionSortOrder
+    }
+  }
+`;
+
 export const DELETE_ACCOUNT = gql`
   mutation DeleteAccount($accountId: ID!) {
     deleteAccount(accountId: $accountId) {
