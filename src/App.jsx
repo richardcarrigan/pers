@@ -1,7 +1,7 @@
 import { CssBaseline, useMediaQuery } from '@mui/material';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { useMemo, useState } from 'react';
-import { Route, BrowserRouter as Router, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 
 import Account from './pages/Account';
 import Accounts from './pages/Accounts';
@@ -44,44 +44,42 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Router>
-        <Header />
-        <main>
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <PrivateRoute>
-                  <Accounts
-                    accountFormData={accountFormData}
-                    setAccountFormData={setAccountFormData}
-                  />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/accounts/:id"
-              element={
-                <PrivateRoute>
-                  <Account
-                    accountFormData={accountFormData}
-                    setAccountFormData={setAccountFormData}
-                  />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <PrivateRoute>
-                  <Profile />
-                </PrivateRoute>
-              }
-            />
-          </Routes>
-        </main>
-        <Footer />
-      </Router>
+      <Header />
+      <main>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <PrivateRoute>
+                <Accounts
+                  accountFormData={accountFormData}
+                  setAccountFormData={setAccountFormData}
+                />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/accounts/:id"
+            element={
+              <PrivateRoute>
+                <Account
+                  accountFormData={accountFormData}
+                  setAccountFormData={setAccountFormData}
+                />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <PrivateRoute>
+                <Profile />
+              </PrivateRoute>
+            }
+          />
+        </Routes>
+      </main>
+      <Footer />
     </ThemeProvider>
   );
 }

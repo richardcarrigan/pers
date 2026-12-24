@@ -1,10 +1,23 @@
 import { useAuth0 } from '@auth0/auth0-react';
+import { Skeleton, Stack } from '@mui/material';
 
 const Profile = () => {
   const { user, isAuthenticated, isLoading } = useAuth0();
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return (
+      <Stack
+        sx={{ alignItems: 'center' }}
+        spacing={1}
+        role="region"
+        aria-label="Profile"
+        aria-busy="true"
+      >
+        <Skeleton variant="circular" width={120} height={120} />
+        <Skeleton variant="text" width={180} height={36} />
+        <Skeleton variant="text" width={220} />
+      </Stack>
+    );
   }
 
   return (

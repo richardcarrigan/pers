@@ -10,6 +10,7 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { Observable } from 'rxjs';
 import App from '../../src/App';
 
@@ -202,9 +203,11 @@ function renderApp() {
   const { client, database } = createTestClient();
 
   render(
-    <ApolloProvider client={client}>
-      <App />
-    </ApolloProvider>,
+    <MemoryRouter>
+      <ApolloProvider client={client}>
+        <App />
+      </ApolloProvider>
+    </MemoryRouter>,
   );
 
   return database;
@@ -234,7 +237,16 @@ async function openTransactionActions(user, description) {
   await user.click(
     screen.getByRole('button', { name: `Actions for ${description}` }),
   );
-  return within(await screen.findByRole('menu'));
+  const actions = within(await screen.findByRole('menu'));
+
+  await waitFor(() => {
+    expect(
+      window.getComputedStyle(actions.getByRole('menuitem', { name: 'Edit' }))
+        .pointerEvents,
+    ).not.toBe('none');
+  });
+
+  return actions;
 }
 
 async function submitTransaction(user, transaction) {
@@ -358,12 +370,13 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
     description: 'Second transaction',
     amount: 10,
     type: 'income',
-    date: '2026-03-15',
+    date: '2026-03-14',
   });
 
-  const searchField = screen.getByRole('textbox', {
-    name: 'Search transactions',
-  });
+  await user.click(
+    screen.getByRole('button', { name: 'Search transactions' }),
+  );
+  const searchField = screen.getByPlaceholderText('Search');
   await user.type(searchField, 'SECOND');
   expect(screen.getByText('Second transaction')).toBeInTheDocument();
   expect(screen.queryByText('New transaction')).not.toBeInTheDocument();
@@ -383,6 +396,9 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
     expect(
       database.accounts[0].transactions.map(({ description }) => description),
     ).toEqual(['Second transaction', 'New transaction']);
+  });
+  await waitFor(() => {
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   actions = await openTransactionActions(user, 'Second transaction');

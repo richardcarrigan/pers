@@ -1,7 +1,18 @@
 import { useQuery } from '@apollo/client/react';
 import { useAuth0 } from '@auth0/auth0-react';
 import AddIcon from '@mui/icons-material/Add';
-import { Fab } from '@mui/material';
+import {
+  Fab,
+  Paper,
+  Skeleton,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from '@mui/material';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
@@ -30,7 +41,57 @@ export default function Account({ accountFormData, setAccountFormData }) {
     variables: { id, userId },
   });
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) {
+    return (
+      <div
+        role="region"
+        aria-label="Account details"
+        aria-busy="true"
+      >
+        <Stack
+          direction={{ md: 'row' }}
+          sx={{ justifyContent: 'space-between', flexWrap: 'wrap' }}
+        >
+          <Skeleton variant="text" width={240} height={56} />
+          <Skeleton variant="text" width={140} height={56} />
+        </Stack>
+        <TableContainer
+          component={Paper}
+          sx={{ marginBlock: '15px', maxHeight: '70vh' }}
+        >
+          <Table stickyHeader>
+            <TableHead>
+              <TableRow>
+                <TableCell>Description</TableCell>
+                <TableCell align="right">Amount</TableCell>
+                <TableCell />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              <TableRow>
+                <TableCell colSpan={3}>
+                  <Skeleton variant="text" width={150} />
+                </TableCell>
+              </TableRow>
+              {Array.from({ length: 3 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell width="65%">
+                    <Skeleton variant="text" width="65%" />
+                  </TableCell>
+                  <TableCell width="30%">
+                    <Skeleton variant="text" width="70%" />
+                  </TableCell>
+                  <TableCell width="5%">
+                    <Skeleton variant="circular" width={32} height={32} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </div>
+    );
+  }
   if (error) return <p>Error 😢</p>;
 
   const { account } = data;

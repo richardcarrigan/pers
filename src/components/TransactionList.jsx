@@ -312,7 +312,9 @@ const TransactionList = ({ account, setTransactionFormData, userId }) => {
                       <TextField
                         autoFocus
                         id="transaction-search-field"
-                        inputProps={{ 'aria-label': 'Search transactions' }}
+                        slotProps={{
+                          htmlInput: { 'aria-label': 'Search transactions' },
+                        }}
                         onChange={(event) => setSearchTerm(event.target.value)}
                         placeholder="Search"
                         size="small"
