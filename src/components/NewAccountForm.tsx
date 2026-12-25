@@ -84,7 +84,11 @@ const NewAccountForm = ({
           return;
         }
         data.account = { ...updateAccount };
-        cache.writeQuery({ query: GET_ACCOUNT, variables: { userId }, data });
+        cache.writeQuery({
+          query: GET_ACCOUNT,
+          variables: { id: _id, userId },
+          data,
+        });
       }
     });
     

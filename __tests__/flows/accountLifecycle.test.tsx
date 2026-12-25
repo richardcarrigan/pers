@@ -1,4 +1,5 @@
 import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client';
+import { RemoveTypenameFromVariablesLink } from '@apollo/client/link/remove-typename';
 import { ApolloProvider } from '@apollo/client/react';
 import { useAuth0 } from '@auth0/auth0-react';
 import '@testing-library/jest-dom';
@@ -124,6 +125,15 @@ function createTestClient() {
             }
 
             case 'UpdateAccount': {
+              if (
+                variables.transactions.some(
+                  (transaction) => '__typename' in transaction,
+                )
+              ) {
+                throw new Error(
+                  'TransactionInput must not include __typename',
+                );
+              }
               const account = database.accounts.find(
                 (item) => item._id === variables.accountId,
               );
@@ -187,7 +197,10 @@ function createTestClient() {
 
   return {
     database,
-    client: new ApolloClient({ link, cache }),
+    client: new ApolloClient({
+      link: new RemoveTypenameFromVariablesLink().concat(link),
+      cache,
+    }),
   };
 }
 

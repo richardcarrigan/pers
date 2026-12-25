@@ -1,6 +1,7 @@
 'use client';
 
 import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
+import { RemoveTypenameFromVariablesLink } from '@apollo/client/link/remove-typename';
 import { ApolloProvider } from '@apollo/client/react';
 import { Auth0Provider, type AppState } from '@auth0/auth0-react';
 import { CssBaseline, useMediaQuery } from '@mui/material';
@@ -51,7 +52,9 @@ export default function Providers({ children }: ProvidersProps) {
   const apolloClient = useMemo(
     () =>
       new ApolloClient({
-        link: new HttpLink({ uri: serverUrl }),
+        link: new RemoveTypenameFromVariablesLink().concat(
+          new HttpLink({ uri: serverUrl }),
+        ),
         cache: new InMemoryCache({
           typePolicies: {
             Account: {
