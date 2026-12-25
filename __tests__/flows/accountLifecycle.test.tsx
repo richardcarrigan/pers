@@ -10,9 +10,32 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { Observable } from 'rxjs';
-import App from '../../src/App';
+
+import AccountPage from '../../src/app/(protected)/accounts/[id]/page';
+import AccountsPage from '../../src/app/(protected)/page';
+import AccountFormProvider from '../../src/components/AccountFormProvider';
+import PrivateRoute from '../../src/components/PrivateRoute';
+
+const mockRouter = {
+  push: jest.fn((path: string) => {
+    window.history.pushState({}, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }),
+  replace: jest.fn((path: string) => {
+    window.history.replaceState({}, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }),
+  refresh: jest.fn(),
+};
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => mockRouter,
+  useParams: () => ({
+    id: window.location.pathname.split('/').pop(),
+  }),
+}));
 
 jest.mock('@auth0/auth0-react', () => ({
   useAuth0: jest.fn(),
@@ -196,18 +219,36 @@ function installDialogSupport() {
   }
 }
 
+function TestApp() {
+  const [pathname, setPathname] = useState(window.location.pathname);
+
+  useEffect(() => {
+    const updatePathname = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', updatePathname);
+    return () => window.removeEventListener('popstate', updatePathname);
+  }, []);
+
+  const page = pathname.startsWith('/accounts/')
+    ? <AccountPage />
+    : <AccountsPage />;
+
+  return <PrivateRoute>{page}</PrivateRoute>;
+}
+
 function renderApp() {
   window.history.replaceState({}, '', '/');
   installDialogSupport();
+  mockRouter.push.mockClear();
+  mockRouter.replace.mockClear();
 
   const { client, database } = createTestClient();
 
   render(
-    <MemoryRouter>
+    <AccountFormProvider>
       <ApolloProvider client={client}>
-        <App />
+        <TestApp />
       </ApolloProvider>
-    </MemoryRouter>,
+    </AccountFormProvider>,
   );
 
   return database;
@@ -361,9 +402,10 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
     date: '2026-03-14',
   });
   let actions = await openTransactionActions(user, 'New transaction');
-  expect(
-    actions.getByRole('menuitem', { name: 'Move up' }),
-  ).toHaveAttribute('aria-disabled', 'true');
+  expect(actions.getByRole('menuitem', { name: 'Move up' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
   await user.keyboard('{Escape}');
 
   await submitTransaction(user, {
@@ -373,9 +415,7 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
     date: '2026-03-14',
   });
 
-  await user.click(
-    screen.getByRole('button', { name: 'Search transactions' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Search transactions' }));
   const searchField = screen.getByPlaceholderText('Search');
   await user.type(searchField, 'SECOND');
   expect(screen.getByText('Second transaction')).toBeInTheDocument();
@@ -388,9 +428,10 @@ test('creates, edits, reorders, and deletes an account and its transactions', as
   await user.clear(searchField);
 
   actions = await openTransactionActions(user, 'Second transaction');
-  expect(
-    actions.getByRole('menuitem', { name: 'Move down' }),
-  ).toHaveAttribute('aria-disabled', 'true');
+  expect(actions.getByRole('menuitem', { name: 'Move down' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
   await user.click(actions.getByRole('menuitem', { name: 'Move up' }));
   await waitFor(() => {
     expect(

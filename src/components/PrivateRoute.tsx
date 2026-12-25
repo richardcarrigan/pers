@@ -1,23 +1,26 @@
+'use client';
+
 import { useAuth0 } from '@auth0/auth0-react';
 import { Box, Skeleton } from '@mui/material';
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-import type { ReactElement } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 interface PrivateRouteProps {
-  children: ReactElement;
+  children: ReactNode;
 }
 
-const PrivateRoute = ({ children }: PrivateRouteProps): ReactElement => {
+export default function PrivateRoute({ children }: PrivateRouteProps) {
   const { isAuthenticated, loginWithRedirect, isLoading } = useAuth0();
-  const location = useLocation();
-  const returnTo = `${location.pathname}${location.search}${location.hash}`;
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      loginWithRedirect({ appState: { returnTo } });
+      const returnTo =
+        window.location.pathname +
+        window.location.search +
+        window.location.hash;
+
+      void loginWithRedirect({ appState: { returnTo } });
     }
-  }, [isAuthenticated, isLoading, loginWithRedirect, returnTo]);
+  }, [isAuthenticated, isLoading, loginWithRedirect]);
 
   if (isLoading || !isAuthenticated) {
     return (
@@ -26,7 +29,11 @@ const PrivateRoute = ({ children }: PrivateRouteProps): ReactElement => {
         aria-label="Application content"
         aria-busy="true"
       >
-        <Skeleton variant="text" width={220} height={48} />
+        <Skeleton
+          variant="text"
+          width={220}
+          height={48}
+        />
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
           {Array.from({ length: 3 }, (_, index) => (
             <Skeleton
@@ -42,6 +49,4 @@ const PrivateRoute = ({ children }: PrivateRouteProps): ReactElement => {
   }
 
   return children;
-};
-
-export default PrivateRoute;
+}

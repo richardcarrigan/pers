@@ -3,7 +3,7 @@
 /* Theme colors */
 :root {
   --footer-height: 50px;
-  --purple: #8722ED;
+  --purple: #8722ed;
 }
 
 * {
@@ -30,10 +30,12 @@ form {
   flex-direction: column;
 }
 
-form label, form input, form select {
+form label,
+form input,
+form select {
   margin-top: 15px;
   width: 100%;
-}  
+}
 
 h1 {
   padding: 0;
@@ -41,24 +43,29 @@ h1 {
   font-weight: bold;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: 'Cardo', serif;
   text-align: center;
-}  
+}
 
 input,
 select {
   padding: 15px;
-}  
+}
 
 main {
   min-height: calc(85vh - var(--footer-height));
   padding: 15px;
-}  
+}
 
 thead {
   border-bottom: 2px solid var(--purple);
-}  
+}
 
 .accounts {
   display: flex;
@@ -146,7 +153,7 @@ thead {
   .modal::backdrop {
     background-color: rgba(255, 255, 255, 0.5);
   }
-    .MuiTableRow-root {
-      background-color: #1e1e1e;
-    }
+  .MuiTableRow-root {
+    background-color: #1e1e1e;
+  }
 }

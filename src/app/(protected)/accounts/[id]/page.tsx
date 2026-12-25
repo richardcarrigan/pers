@@ -1,3 +1,5 @@
+'use client';
+
 import { useQuery } from '@apollo/client/react';
 import { useAuth0 } from '@auth0/auth0-react';
 import AddIcon from '@mui/icons-material/Add';
@@ -13,48 +15,39 @@ import {
   TableHead,
   TableRow,
 } from '@mui/material';
+import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
 
-import AccountHeading from '../components/AccountHeading';
-import DeleteAccountForm from '../components/DeleteAccountForm';
-import DeleteTransactionForm from '../components/DeleteTransactionForm';
-import NewAccountForm from '../components/NewAccountForm';
-import NewTransactionForm from '../components/NewTransactionForm';
-import TransactionList from '../components/TransactionList';
-import { GET_ACCOUNT } from '../graphQL/queries';
+import { useAccountForm } from '../../../../components/AccountFormProvider';
+import AccountHeading from '../../../../components/AccountHeading';
+import DeleteAccountForm from '../../../../components/DeleteAccountForm';
+import DeleteTransactionForm from '../../../../components/DeleteTransactionForm';
+import NewAccountForm from '../../../../components/NewAccountForm';
+import NewTransactionForm from '../../../../components/NewTransactionForm';
+import TransactionList from '../../../../components/TransactionList';
 import type {
   GetAccountQuery,
   GetAccountQueryVariables,
-} from '../generated/graphql';
-import type {
-  AccountFormData,
-  AccountFormSetter,
-  TransactionFormData,
-  Account,
-} from '../types';
+} from '../../../../generated/graphql';
+import { GET_ACCOUNT } from '../../../../graphQL/queries';
+import type { Account, TransactionFormData } from '../../../../types';
 
-interface AccountProps {
-  accountFormData: AccountFormData;
-  setAccountFormData: AccountFormSetter;
-}
+export default function Page() {
+  const { accountFormData, setAccountFormData } = useAccountForm();
+  const { id } = useParams<{ id: string }>();
 
-export default function Account({
-  accountFormData,
-  setAccountFormData,
-}: AccountProps) {
-  const { id } = useParams();
   if (!id) {
     throw new Error('Account ID route parameter is unavailable');
   }
+
   const [transactionFormData, setTransactionFormData] =
     useState<TransactionFormData>({
-    index: null,
-    amount: '',
-    description: '',
-    startDate: '',
-    type: 'expense',
-  });
+      index: null,
+      amount: '',
+      description: '',
+      startDate: '',
+      type: 'expense',
+    });
 
   const { user } = useAuth0();
   const userId = user?.sub;
@@ -62,11 +55,10 @@ export default function Account({
     throw new Error('Authenticated user ID is unavailable');
   }
 
-  const { loading, error, data } =
-    useQuery<GetAccountQuery, GetAccountQueryVariables>(
-      GET_ACCOUNT,
-      { variables: { id, userId } },
-    );
+  const { loading, error, data } = useQuery<
+    GetAccountQuery,
+    GetAccountQueryVariables
+  >(GET_ACCOUNT, { variables: { id, userId } });
 
   if (loading) {
     return (
@@ -79,8 +71,16 @@ export default function Account({
           direction={{ md: 'row' }}
           sx={{ justifyContent: 'space-between', flexWrap: 'wrap' }}
         >
-          <Skeleton variant="text" width={240} height={56} />
-          <Skeleton variant="text" width={140} height={56} />
+          <Skeleton
+            variant="text"
+            width={240}
+            height={56}
+          />
+          <Skeleton
+            variant="text"
+            width={140}
+            height={56}
+          />
         </Stack>
         <TableContainer
           component={Paper}
@@ -97,19 +97,32 @@ export default function Account({
             <TableBody>
               <TableRow>
                 <TableCell colSpan={3}>
-                  <Skeleton variant="text" width={150} />
+                  <Skeleton
+                    variant="text"
+                    width={150}
+                  />
                 </TableCell>
               </TableRow>
               {Array.from({ length: 3 }, (_, index) => (
                 <TableRow key={index}>
                   <TableCell width="65%">
-                    <Skeleton variant="text" width="65%" />
+                    <Skeleton
+                      variant="text"
+                      width="65%"
+                    />
                   </TableCell>
                   <TableCell width="30%">
-                    <Skeleton variant="text" width="70%" />
+                    <Skeleton
+                      variant="text"
+                      width="70%"
+                    />
                   </TableCell>
                   <TableCell width="5%">
-                    <Skeleton variant="circular" width={32} height={32} />
+                    <Skeleton
+                      variant="circular"
+                      width={32}
+                      height={32}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
@@ -131,7 +144,10 @@ export default function Account({
     name,
     balance,
     transactions: account.transactions
-      .filter((transaction): transaction is NonNullable<typeof transaction> => transaction !== null)
+      .filter(
+        (transaction): transaction is NonNullable<typeof transaction> =>
+          transaction !== null,
+      )
       .map((transaction) => ({
         __typename: 'Transaction',
         description: transaction.description,
