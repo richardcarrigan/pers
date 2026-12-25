@@ -1,16 +1,16 @@
 import { useMutation } from '@apollo/client/react';
 import { useAuth0 } from '@auth0/auth0-react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 
 import { DELETE_ACCOUNT } from '../graphQL/mutations';
 import { GET_ACCOUNTS } from '../graphQL/queries';
 
-import Modal from './Modal';
 import type {
   DeleteAccountMutation,
   DeleteAccountMutationVariables,
   GetAccountsQuery,
 } from '../generated/graphql';
+import Modal from './Modal';
 
 interface DeleteAccountFormProps {
   _id: string;
@@ -23,7 +23,7 @@ const DeleteAccountForm = ({ _id }: DeleteAccountFormProps) => {
     throw new Error('Authenticated user ID is unavailable');
   }
 
-  const navigate = useNavigate();
+  const router = useRouter();
 
   const [deleteAccount] = useMutation<
     DeleteAccountMutation,
@@ -40,9 +40,12 @@ const DeleteAccountForm = ({ _id }: DeleteAccountFormProps) => {
       }
       const data = {
         accounts: (existing?.accounts ?? [])
-          .filter((account): account is NonNullable<typeof account> => account !== null)
+          .filter(
+            (account): account is NonNullable<typeof account> =>
+              account !== null,
+          )
           .filter((account) => {
-        return account._id !== deleteAccount._id;
+            return account._id !== deleteAccount._id;
           }),
       };
       cache.writeQuery({ query: GET_ACCOUNTS, variables: { userId }, data });
@@ -65,7 +68,7 @@ const DeleteAccountForm = ({ _id }: DeleteAccountFormProps) => {
             },
           },
         });
-        navigate('/');
+        router.push('/');
       }}
     >
       <p>

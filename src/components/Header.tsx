@@ -1,5 +1,5 @@
 import { AppBar, Box, Container, Toolbar, Typography } from '@mui/material';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 
 import LoginLogoutButton from './LoginLogoutButton';
 import Logo from './Logo';
@@ -19,7 +19,7 @@ function Header() {
           >
             <Box sx={{ display: 'flex', alignItems: 'center' }}>
               <Logo sx={{ mr: 1 }} />
-              <Link to="/">
+              <Link href="/">
                 <Typography
                   variant="h6"
                   noWrap

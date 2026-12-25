@@ -1,13 +1,22 @@
+import { useQuery } from '@apollo/client/react';
+import { useAuth0 } from '@auth0/auth0-react';
 import '@testing-library/jest-dom';
 import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { useAuth0 } from '@auth0/auth0-react';
-import { useQuery } from '@apollo/client/react';
 
-import Account from '../../src/pages/Account';
-import Accounts from '../../src/pages/Accounts';
+import AccountPage from '../../src/app/(protected)/accounts/[id]/page';
+import AccountsPage from '../../src/app/(protected)/page';
+import ProfilePage from '../../src/app/(protected)/profile/page';
+import AccountFormProvider from '../../src/components/AccountFormProvider';
 import PrivateRoute from '../../src/components/PrivateRoute';
-import Profile from '../../src/pages/Profile';
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    refresh: jest.fn(),
+  }),
+  useParams: () => ({ id: 'test-account' }),
+}));
 
 jest.mock('@apollo/client/react', () => ({
   useQuery: jest.fn(),
@@ -18,39 +27,38 @@ jest.mock('@auth0/auth0-react', () => ({
 }));
 
 beforeEach(() => {
-  useAuth0.mockReturnValue({ user: { sub: 'test-user' } });
+  useAuth0.mockReturnValue({
+    isAuthenticated: true,
+    isLoading: false,
+    user: { sub: 'test-user' },
+    loginWithRedirect: jest.fn(),
+  });
   useQuery.mockReturnValue({ loading: true });
 });
 
 test('shows account card skeletons while accounts are loading', () => {
   render(
-    <MemoryRouter>
-      <Accounts accountFormData={{}} setAccountFormData={jest.fn()} />
-    </MemoryRouter>,
+    <AccountFormProvider>
+      <AccountsPage />
+    </AccountFormProvider>,
   );
 
+  expect(screen.getByRole('region', { name: 'Accounts' })).toHaveAttribute(
+    'aria-busy',
+    'true',
+  );
   expect(
-    screen.getByRole('region', { name: 'Accounts' }),
-  ).toHaveAttribute('aria-busy', 'true');
-  expect(
-    screen.getByRole('region', { name: 'Accounts' }).querySelectorAll(
-      '.MuiSkeleton-root',
-    ),
+    screen
+      .getByRole('region', { name: 'Accounts' })
+      .querySelectorAll('.MuiSkeleton-root'),
   ).toHaveLength(9);
 });
 
 test('shows account and transaction skeletons while the account is loading', () => {
   render(
-    <MemoryRouter initialEntries={['/accounts/test-account']}>
-      <Routes>
-        <Route
-          path="/accounts/:id"
-          element={
-            <Account accountFormData={{}} setAccountFormData={jest.fn()} />
-          }
-        />
-      </Routes>
-    </MemoryRouter>,
+    <AccountFormProvider>
+      <AccountPage />
+    </AccountFormProvider>,
   );
 
   expect(
@@ -63,14 +71,13 @@ test('shows a skeleton while Auth0 restores the session', () => {
   useAuth0.mockReturnValue({
     isAuthenticated: false,
     isLoading: true,
+    loginWithRedirect: jest.fn(),
   });
 
   render(
-    <MemoryRouter>
-      <PrivateRoute>
-        <div>Protected content</div>
-      </PrivateRoute>
-    </MemoryRouter>,
+    <PrivateRoute>
+      <div>Protected content</div>
+    </PrivateRoute>,
   );
 
   expect(
@@ -86,13 +93,16 @@ test('preserves the requested route when redirecting to Auth0', async () => {
     isLoading: false,
     loginWithRedirect,
   });
+  window.history.replaceState(
+    {},
+    '',
+    '/accounts/account-1?view=all#recent',
+  );
 
   render(
-    <MemoryRouter initialEntries={['/accounts/account-1?view=all#recent']}>
-      <PrivateRoute>
-        <div>Protected content</div>
-      </PrivateRoute>
-    </MemoryRouter>,
+    <PrivateRoute>
+      <div>Protected content</div>
+    </PrivateRoute>,
   );
 
   await waitFor(() => {
@@ -108,7 +118,7 @@ test('shows a skeleton while profile data is loading', () => {
     isLoading: true,
   });
 
-  render(<Profile />);
+  render(<ProfilePage />);
 
   expect(screen.getByRole('region', { name: 'Profile' })).toHaveAttribute(
     'aria-busy',
